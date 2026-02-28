@@ -1,0 +1,19 @@
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Sensitive config (contains API keys/passwords)
+references/config.json
+
+# Archive files
+*.rar
+
+# Test images
+test_gemini.jpg
+
+# Logs and raw data
+logs/
+data/

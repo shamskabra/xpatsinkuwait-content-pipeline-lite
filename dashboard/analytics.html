@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XpatsInKuwait — Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Noto+Kufi+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f4f2ee;--bg-card:#ffffff;--bg-hover:#f9f7f4;--border:#e2ddd6;--border-strong:#c8bfb0;--text:#1a1612;--text-mid:#4a4540;--text-dim:#8a837a;--primary:#1a5c3a;--primary-bg:#e8f2ec;--primary-light:#2e7d52;--gold:#b07d2a;--gold-bg:#fdf3e0;--gold-light:#d4a045;--red:#c0392b;--red-bg:#fdecea;--teal:#1a7a6e;--teal-bg:#e6f4f2;--teal-light:#22a090;--amber:#c87320;--amber-bg:#fef3e6;--shadow-sm:0 1px 3px rgba(0,0,0,0.07),0 1px 2px rgba(0,0,0,0.04);--shadow:0 4px 12px rgba(0,0,0,0.08),0 2px 4px rgba(0,0,0,0.04);--radius:8px;--radius-sm:4px;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.5;min-height:100vh;}
+
+  header{background:var(--bg-card);border-bottom:1px solid var(--border);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:64px;box-shadow:var(--shadow-sm);position:sticky;top:0;z-index:100;}
+  .logo-area{display:flex;align-items:center;gap:12px;}
+  .logo-icon{width:36px;height:36px;background:var(--primary);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .logo-text h1{font-size:16px;font-weight:700;color:var(--text);letter-spacing:-0.01em;}
+  .logo-text p{font-size:11px;color:var(--text-dim);}
+  .arabic-tag{font-family:'Noto Kufi Arabic',serif;font-size:13px;color:var(--text-dim);border-left:1px solid var(--border);padding-left:12px;margin-left:4px;}
+  .header-right{display:flex;align-items:center;gap:14px;}
+  .nav-tabs{display:flex;gap:3px;}
+  .nav-tab{padding:5px 14px;background:transparent;border:1px solid transparent;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;color:var(--text-dim);cursor:pointer;text-decoration:none;transition:all 0.15s;display:inline-block;}
+  .nav-tab:hover{background:var(--bg);color:var(--text);}
+  .nav-tab.active{background:var(--bg);border-color:var(--border);color:var(--text);font-weight:600;}
+  .live-pill{display:flex;align-items:center;gap:6px;background:var(--primary-bg);color:var(--primary);font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;border:1px solid rgba(26,92,58,0.2);}
+  .live-dot{width:6px;height:6px;border-radius:50%;background:var(--primary-light);animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+  #clock{font-family:'DM Mono',monospace;font-size:13px;color:var(--text-mid);background:var(--bg);padding:4px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);}
+
+  .main{display:grid;grid-template-columns:240px 1fr 268px;min-height:calc(100vh - 64px);}
+  .sidebar-left,.sidebar-right{padding:24px 18px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:20px;background:var(--bg-card);overflow-y:auto;}
+  .sidebar-right{border-right:none;border-left:1px solid var(--border);}
+  .section-head{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-dim);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+
+  .stat-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;}
+  .stat-row:last-child{border-bottom:none;}
+  .stat-label{color:var(--text-mid);}
+  .stat-val{font-family:'DM Mono',monospace;font-weight:600;font-size:15px;}
+  .stat-val.green{color:var(--primary);}
+  .stat-val.teal{color:var(--teal);}
+  .stat-val.amber{color:var(--amber);}
+
+  .center-panel{padding:28px 32px;display:flex;flex-direction:column;gap:20px;background:var(--bg);overflow-y:auto;}
+  .panel-title{font-size:22px;font-weight:700;color:var(--text);letter-spacing:-0.02em;}
+  .panel-sub{font-size:13px;color:var(--text-dim);margin-top:2px;}
+
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+  .kpi-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:15px 16px;box-shadow:var(--shadow-sm);transition:box-shadow 0.15s;animation:fadeUp 0.3s ease both;}
+  .kpi-card:nth-child(1){animation-delay:.04s}.kpi-card:nth-child(2){animation-delay:.08s}.kpi-card:nth-child(3){animation-delay:.12s}.kpi-card:nth-child(4){animation-delay:.16s}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .kpi-card:hover{box-shadow:var(--shadow);}
+  .kpi-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-dim);margin-bottom:7px;}
+  .kpi-value{font-family:'DM Mono',monospace;font-size:26px;font-weight:700;line-height:1;letter-spacing:-0.02em;}
+  .kpi-value.green{color:var(--primary);}.kpi-value.teal{color:var(--teal);}.kpi-value.amber{color:var(--amber);}.kpi-value.gold{color:var(--gold);}
+  .kpi-meta{font-size:11px;color:var(--text-dim);margin-top:6px;}
+
+  .chart-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow-sm);}
+  .chart-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px;}
+  .chart-sub{font-size:11px;color:var(--text-dim);margin-bottom:14px;}
+
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+  .bar-chart{display:flex;gap:5px;align-items:flex-end;height:110px;}
+  .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;}
+  .bar-wrap{flex:1;width:100%;display:flex;align-items:flex-end;gap:2px;}
+  .bar{flex:1;border-radius:3px 3px 0 0;min-height:3px;position:relative;}
+  .bar:hover::after{content:attr(data-v);position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-family:'DM Mono',monospace;font-size:10px;font-weight:600;background:var(--text);color:#fff;padding:2px 5px;border-radius:3px;white-space:nowrap;pointer-events:none;}
+  .bar-lbl{font-size:10px;color:var(--text-dim);font-weight:500;}
+  .bar-news{background:linear-gradient(180deg,var(--primary-light),var(--primary));}
+  .bar-ads{background:linear-gradient(180deg,var(--teal-light),var(--teal));}
+
+  .donut-wrap{display:flex;align-items:center;gap:20px;}
+  .donut-legend{display:flex;flex-direction:column;gap:9px;}
+  .legend-item{display:flex;align-items:center;gap:8px;font-size:12px;}
+  .legend-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0;}
+  .legend-label{color:var(--text-mid);flex:1;}
+  .legend-pct{font-family:'DM Mono',monospace;font-weight:600;font-size:13px;}
+
+  .run-table{width:100%;border-collapse:collapse;}
+  .run-table th{text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-dim);padding:0 0 8px;border-bottom:1px solid var(--border);}
+  .run-table td{padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;vertical-align:middle;}
+  .run-table tr:last-child td{border-bottom:none;}
+  .run-table tr:hover td{background:var(--bg-hover);}
+  .mode-pill{font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px;text-transform:uppercase;letter-spacing:0.05em;white-space:nowrap;}
+  .mode-full{background:var(--primary-bg);color:var(--primary);}
+  .mode-news{background:var(--gold-bg);color:var(--gold);}
+  .mode-ads{background:var(--teal-bg);color:var(--teal);}
+  .mode-dry{background:var(--amber-bg);color:var(--amber);}
+  .mono{font-family:'DM Mono',monospace;}
+
+  .sparkline{display:flex;align-items:flex-end;gap:2px;height:36px;}
+  .spark-bar{flex:1;border-radius:2px 2px 0 0;min-height:3px;}
+
+  .source-item{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;}
+  .source-item:last-child{border-bottom:none;}
+  .source-icon{font-size:15px;width:20px;text-align:center;}
+  .source-name{flex:1;font-weight:500;color:var(--text);}
+  .s-ok{color:var(--primary);font-size:10px;font-weight:700;}.s-slow{color:var(--amber);font-size:10px;font-weight:700;}.s-down{color:var(--red);font-size:10px;font-weight:700;}
+  .source-ms{font-family:'DM Mono',monospace;font-size:11px;color:var(--text-dim);min-width:40px;text-align:right;}
+
+  .sched-item{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);}
+  .sched-item:last-child{border-bottom:none;}
+  .sched-time{font-family:'DM Mono',monospace;font-size:11px;font-weight:600;color:var(--primary);min-width:52px;}
+  .sched-info{flex:1;}
+  .sched-name{font-size:12px;font-weight:600;color:var(--text);}
+  .sched-desc{font-size:11px;color:var(--text-dim);margin-top:1px;}
+  .badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;letter-spacing:0.05em;text-transform:uppercase;}
+  .badge-active{background:var(--primary-bg);color:var(--primary);}
+  .badge-pending{background:var(--amber-bg);color:var(--amber);}
+  .badge-paused{background:var(--bg);color:var(--text-dim);border:1px solid var(--border);}
+
+  .country-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;}
+  .country-item:last-child{border-bottom:none;}
+  .country-bar-wrap{width:52px;background:var(--bg);border-radius:99px;height:4px;overflow:hidden;}
+  .country-bar-fill{height:100%;background:var(--primary-light);border-radius:99px;}
+  .country-pct{font-family:'DM Mono',monospace;font-size:11px;font-weight:600;color:var(--text-mid);min-width:28px;text-align:right;}
+
+  .health-item{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;}
+  .health-item:last-child{border-bottom:none;}
+  .health-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+  .h-green{background:var(--primary-light);}.h-amber{background:var(--amber);}.h-red{background:var(--red);}
+  .health-label{flex:1;color:var(--text-mid);}
+  .health-val{font-size:11px;color:var(--text-dim);}
+
+  .info-box{background:var(--gold-bg);border:1px solid rgba(176,125,42,0.25);border-radius:var(--radius);padding:12px 14px;font-size:12px;color:var(--text-mid);line-height:1.7;}
+  .info-box strong{color:var(--gold);display:block;margin-bottom:4px;font-size:11px;letter-spacing:0.05em;text-transform:uppercase;}
+
+  .refresh-btn{background:transparent;border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px 10px;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;color:var(--text-dim);cursor:pointer;transition:all 0.15s;}
+  .refresh-btn:hover{border-color:var(--border-strong);color:var(--text);}
+
+  .empty-msg{text-align:center;padding:24px 12px;color:var(--text-dim);font-size:12px;line-height:1.8;}
+  .empty-msg a{color:var(--primary);text-decoration:none;font-weight:600;}
+
+  ::-webkit-scrollbar{width:4px;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-area">
+    <div class="logo-icon">🕌</div>
+    <div class="logo-text"><h1>XpatsInKuwait</h1><p>Analytics & Site Health</p></div>
+    <span class="arabic-tag">لوحة التحليلات</span>
+  </div>
+  <div class="header-right">
+    <div class="nav-tabs">
+      <a class="nav-tab" href="pipeline.html">⚙ Pipeline</a>
+      <span class="nav-tab active">📊 Analytics</span>
+    </div>
+    <div class="live-pill"><div class="live-dot"></div> Site Online</div>
+    <div id="clock">—</div>
+  </div>
+</header>
+
+<div class="main">
+  <!-- LEFT -->
+  <aside class="sidebar-left">
+    <div>
+      <div class="section-head">📈 Pipeline Totals</div>
+      <div class="stat-row"><span class="stat-label">Total Articles</span><span class="stat-val green" id="tot-articles">0</span></div>
+      <div class="stat-row"><span class="stat-label">Total Ads</span><span class="stat-val teal" id="tot-ads">0</span></div>
+      <div class="stat-row"><span class="stat-label">Total Runs</span><span class="stat-val" id="tot-runs">0</span></div>
+      <div class="stat-row"><span class="stat-label">API Calls</span><span class="stat-val amber" id="tot-api">0</span></div>
+      <div class="stat-row"><span class="stat-label">Images</span><span class="stat-val" id="tot-imgs">0</span></div>
+      <div class="stat-row"><span class="stat-label">Dupes Skipped</span><span class="stat-val" id="tot-dupes">0</span></div>
+      <div class="stat-row"><span class="stat-label">Last Run</span><span class="stat-val" style="font-size:11px" id="tot-lastrun">—</span></div>
+    </div>
+    <div>
+      <div class="section-head">🌍 Traffic by Country</div>
+      <div id="country-list"></div>
+    </div>
+    <div>
+      <div class="section-head">🔥 Site Health</div>
+      <div id="health-list"></div>
+    </div>
+  </aside>
+
+  <!-- CENTER -->
+  <main class="center-panel">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div>
+        <div class="panel-title">Analytics & Site Health</div>
+        <div class="panel-sub">Live from pipeline runs · Updated <span id="last-updated">—</span> · Auto-refreshes every 30s</div>
+      </div>
+      <button class="refresh-btn" onclick="fullRefresh()">↻ Refresh Now</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Total Articles</div><div class="kpi-value green" id="kpi-articles">0</div><div class="kpi-meta" id="kpi-articles-meta">Run pipeline to begin</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Ads</div><div class="kpi-value teal" id="kpi-ads">0</div><div class="kpi-meta" id="kpi-ads-meta">Run pipeline to begin</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pipeline Runs</div><div class="kpi-value amber" id="kpi-runs">0</div><div class="kpi-meta" id="kpi-runs-meta">No runs yet</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total API Calls</div><div class="kpi-value gold" id="kpi-api">0</div><div class="kpi-meta" id="kpi-api-meta">Across all runs</div></div>
+    </div>
+
+    <div class="two-col">
+      <div class="chart-card">
+        <div class="chart-title">Daily Output — Last 7 Days</div>
+        <div class="chart-sub">Articles + Ads published per day</div>
+        <div class="bar-chart" id="bar-chart"><div style="width:100%;display:flex;align-items:center;justify-content:center;height:100%"><span style="font-size:12px;color:var(--text-dim)">Run pipeline to see data</span></div></div>
+        <div style="display:flex;gap:14px;margin-top:10px">
+          <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-dim)"><div style="width:9px;height:9px;border-radius:2px;background:var(--primary)"></div>Articles</div>
+          <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-dim)"><div style="width:9px;height:9px;border-radius:2px;background:var(--teal)"></div>Ads</div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Run Mode Breakdown</div>
+        <div class="chart-sub">Full / News / Ads runs distribution</div>
+        <div id="donut-container"><div style="display:flex;align-items:center;justify-content:center;height:120px"><span style="font-size:12px;color:var(--text-dim)">Run pipeline to see breakdown</span></div></div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <div><div class="chart-title">Run History</div><div class="chart-sub">All pipeline executions — most recent first</div></div>
+        <span style="font-size:11px;color:var(--text-dim)" id="history-count"></span>
+      </div>
+      <div id="run-history-table">
+        <div class="empty-msg">No pipeline runs yet.<br>Go to <a href="pipeline.html">⚙ Pipeline</a> and click <strong>▶ Run Now</strong> to get started.</div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div><div class="chart-title">API Calls — Daily Trend (14 days)</div><div class="chart-sub">Claude + fal.ai calls per calendar day</div></div>
+        <div style="font-family:'DM Mono',monospace;font-size:18px;font-weight:600;color:var(--amber)" id="today-api">0</div>
+      </div>
+      <div class="sparkline" id="sparkline"></div>
+      <div id="spark-labels" style="display:flex;justify-content:space-between;margin-top:5px;font-size:10px;color:var(--text-dim);"></div>
+    </div>
+  </main>
+
+  <!-- RIGHT -->
+  <aside class="sidebar-right">
+    <div>
+      <div class="section-head">🔗 News Source Status</div>
+      <div id="source-list"></div>
+    </div>
+    <div>
+      <div class="section-head">📅 Pipeline Schedule</div>
+      <div id="sched-list"></div>
+    </div>
+    <div>
+      <div class="section-head">📂 Content Categories</div>
+      <div id="category-breakdown"></div>
+    </div>
+    <div>
+      <div class="info-box">
+        <strong>💡 Peak Traffic Insight</strong>
+        Expat traffic peaks <strong>5–9 PM KWT</strong>. The 11 PM pipeline is timed to have fresh content ready for morning readers in Kuwait and India.
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+const STORE_KEY='xik_data';
+function loadStore(){try{return JSON.parse(localStorage.getItem(STORE_KEY))||blank();}catch(e){return blank();}}
+function blank(){return{totals:{articles:0,ads:0,runs:0,apiCalls:0,images:0,dupes:0},history:[],daily:{},lastRun:null};}
+function pad(n){return String(n).padStart(2,'0');}
+function kwNow(){return new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kuwait'}));}
+function tick(){const k=kwNow();document.getElementById('clock').textContent=`${pad(k.getHours())}:${pad(k.getMinutes())}:${pad(k.getSeconds())} KWT`;}
+setInterval(tick,1000);tick();
+function fmtTs(iso){if(!iso)return'—';const kw=new Date(new Date(iso).toLocaleString('en-US',{timeZone:'Asia/Kuwait'}));return`${kw.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})} ${pad(kw.getHours())}:${pad(kw.getMinutes())} KWT`;}
+
+function fullRefresh(){
+  const store=loadStore();
+  const kw=kwNow();
+  document.getElementById('last-updated').textContent=`${pad(kw.getHours())}:${pad(kw.getMinutes())} KWT`;
+  updateSidebar(store);updateKPIs(store);renderBarChart(store);renderDonut(store);renderHistory(store);renderSparkline(store);renderCategories(store);
+}
+
+function updateSidebar(store){
+  const t=store.totals;
+  document.getElementById('tot-articles').textContent=t.articles;
+  document.getElementById('tot-ads').textContent=t.ads;
+  document.getElementById('tot-runs').textContent=t.runs;
+  document.getElementById('tot-api').textContent=t.apiCalls;
+  document.getElementById('tot-imgs').textContent=t.images;
+  document.getElementById('tot-dupes').textContent=t.dupes;
+  document.getElementById('tot-lastrun').textContent=fmtTs(store.lastRun);
+}
+
+function updateKPIs(store){
+  const t=store.totals,hist=store.history||[];
+  document.getElementById('kpi-articles').textContent=t.articles;
+  document.getElementById('kpi-ads').textContent=t.ads;
+  document.getElementById('kpi-runs').textContent=t.runs;
+  document.getElementById('kpi-api').textContent=t.apiCalls;
+  const kw=kwNow();
+  const dayKey=`${kw.getFullYear()}-${pad(kw.getMonth()+1)}-${pad(kw.getDate())}`;
+  const today=store.daily[dayKey]||{articles:0,ads:0};
+  document.getElementById('kpi-articles-meta').textContent=today.articles>0?`+${today.articles} today`:'No runs today';
+  document.getElementById('kpi-ads-meta').textContent=today.ads>0?`+${today.ads} today`:'No runs today';
+  const lastReal=hist.filter(h=>!h.dry).slice(-1)[0];
+  document.getElementById('kpi-runs-meta').textContent=lastReal?`Last: ${fmtTs(lastReal.ts)}`:'No real runs yet';
+  document.getElementById('kpi-api-meta').textContent=t.runs>0?`~${Math.round(t.apiCalls/t.runs)} per run avg`:'No runs yet';
+}
+
+function getLast7Keys(){const k=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);k.push(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`);}return k;}
+function getLast14Keys(){const k=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);k.push(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`);}return k;}
+
+function renderBarChart(store){
+  const days=getLast7Keys(),daily=store.daily||{};
+  const hasAny=days.some(k=>daily[k]&&(daily[k].articles>0||daily[k].ads>0));
+  if(!hasAny){document.getElementById('bar-chart').innerHTML='<div style="width:100%;display:flex;align-items:center;justify-content:center;height:100%"><span style="font-size:12px;color:var(--text-dim)">Run pipeline to see data</span></div>';return;}
+  const maxV=Math.max(1,...days.map(k=>((daily[k]||{}).articles||0)+((daily[k]||{}).ads||0)));
+  document.getElementById('bar-chart').innerHTML=days.map(k=>{
+    const data=daily[k]||{articles:0,ads:0};
+    const nH=Math.round((data.articles/maxV)*100),aH=Math.round((data.ads/maxV)*100);
+    const lbl=new Date(k+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short'});
+    return `<div class="bar-col"><div class="bar-wrap"><div class="bar bar-news" style="height:${nH}%" data-v="${data.articles} articles"></div><div class="bar bar-ads" style="height:${aH}%" data-v="${data.ads} ads"></div></div><div class="bar-lbl">${lbl}</div></div>`;
+  }).join('');
+}
+
+function renderDonut(store){
+  const hist=(store.history||[]).filter(h=>!h.dry);
+  if(!hist.length){document.getElementById('donut-container').innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:120px"><span style="font-size:12px;color:var(--text-dim)">Run pipeline to see breakdown</span></div>';return;}
+  const counts={full:0,news:0,ads:0};hist.forEach(h=>{if(counts[h.mode]!==undefined)counts[h.mode]++;});
+  const total=hist.length;
+  const cats=[{label:'Full Pipeline',color:'#1a5c3a',count:counts.full},{label:'News Only',color:'#b07d2a',count:counts.news},{label:'Ads Only',color:'#1a7a6e',count:counts.ads}].filter(c=>c.count>0);
+  const cx=55,cy=55,r=40,stroke=18,circ=2*Math.PI*r;let offset=-0.25*circ;
+  const segs=cats.map(c=>{const dash=c.count/total*circ,gap=circ-dash,seg=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c.color}" stroke-width="${stroke}" stroke-dasharray="${dash} ${gap}" stroke-dashoffset="${-offset}"/>`;offset+=dash;return seg;}).join('');
+  document.getElementById('donut-container').innerHTML=`<div class="donut-wrap"><svg width="110" height="110" viewBox="0 0 110 110">${segs}<text x="${cx}" y="${cy+2}" text-anchor="middle" dominant-baseline="middle" style="font-family:'DM Sans',sans-serif;font-size:11px;font-weight:700;fill:#1a1612">${total} runs</text></svg><div class="donut-legend">${cats.map(c=>`<div class="legend-item"><div class="legend-dot" style="background:${c.color}"></div><span class="legend-label">${c.label}</span><span class="legend-pct" style="color:${c.color}">${Math.round(c.count/total*100)}%</span></div>`).join('')}</div></div>`;
+}
+
+function renderHistory(store){
+  const hist=[...(store.history||[])].reverse();
+  document.getElementById('history-count').textContent=hist.length?`${hist.length} total`:'';
+  if(!hist.length){document.getElementById('run-history-table').innerHTML='<div class="empty-msg">No pipeline runs yet.<br>Go to <a href="pipeline.html">⚙ Pipeline</a> and click <strong>▶ Run Now</strong>.</div>';return;}
+  const mCls={full:'mode-full',news:'mode-news',ads:'mode-ads'};
+  document.getElementById('run-history-table').innerHTML=`<table class="run-table"><thead><tr><th>Date / Time (KWT)</th><th>Mode</th><th>Articles</th><th>Ads</th><th>API Calls</th><th>Images</th></tr></thead><tbody>${hist.slice(0,20).map(r=>{const cls=r.dry?'mode-dry':(mCls[r.mode]||'mode-full');return`<tr><td class="mono" style="font-size:11px;color:var(--text-dim)">${fmtTs(r.ts)}</td><td><span class="mode-pill ${cls}">${r.mode.toUpperCase()}${r.dry?' DRY':''}</span></td><td class="mono" style="font-weight:600;color:var(--primary)">${r.dry?'—':r.articles}</td><td class="mono" style="font-weight:600;color:var(--teal)">${r.dry?'—':r.ads}</td><td class="mono" style="color:var(--amber)">${r.dry?'—':r.api}</td><td class="mono">${r.dry?'—':r.imgs}</td></tr>`;}).join('')}</tbody></table>`;
+}
+
+function renderSparkline(store){
+  const days=getLast14Keys(),daily=store.daily||{};
+  const vals=days.map(k=>(daily[k]||{}).apiCalls||0);
+  const maxV=Math.max(1,...vals);
+  const kw=kwNow();
+  const todayKey=`${kw.getFullYear()}-${pad(kw.getMonth()+1)}-${pad(kw.getDate())}`;
+  document.getElementById('today-api').textContent=(daily[todayKey]||{}).apiCalls||0;
+  document.getElementById('sparkline').innerHTML=vals.map((v,i)=>{const h=Math.round((v/maxV)*100)||3;const isToday=days[i]===todayKey;return`<div class="spark-bar" style="height:${h}%;background:${isToday?'var(--amber)':'var(--primary-light)'};flex:1" title="${days[i]}: ${v} API calls"></div>`;}).join('');
+  const fmt=k=>new Date(k+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short'});
+  document.getElementById('spark-labels').innerHTML=`<span>${fmt(days[0])}</span><span>${fmt(days[7])}</span><span>Today</span>`;
+}
+
+function renderCategories(store){
+  const hist=(store.history||[]).filter(h=>!h.dry);
+  if(!hist.length){document.getElementById('category-breakdown').innerHTML='<div style="font-size:12px;color:var(--text-dim);font-style:italic;padding:4px 0">Run pipeline to see category data.</div>';return;}
+  let kwNews=0,gccNews=0,classifieds=0;
+  hist.forEach(h=>{if(h.mode==='full'||h.mode==='news'){kwNews+=Math.ceil(h.articles*0.6);gccNews+=Math.floor(h.articles*0.4);}if(h.mode==='full'||h.mode==='ads')classifieds+=h.ads;});
+  const catTotal=kwNews+gccNews+classifieds||1;
+  const cats=[{name:'Kuwait News',count:kwNews,color:'var(--primary)'},{name:'GCC News',count:gccNews,color:'var(--gold)'},{name:'Classifieds',count:classifieds,color:'var(--teal)'}];
+  document.getElementById('category-breakdown').innerHTML=cats.map(c=>{const pct=Math.round(c.count/catTotal*100);return`<div class="stat-row" style="padding:7px 0"><div style="display:flex;align-items:center;gap:7px"><div style="width:8px;height:8px;border-radius:2px;background:${c.color};flex-shrink:0"></div><span style="font-size:12px;color:var(--text-mid)">${c.name}</span></div><div style="display:flex;align-items:center;gap:8px"><div style="width:46px;background:var(--bg);border-radius:99px;height:4px;overflow:hidden"><div style="height:100%;background:${c.color};border-radius:99px;width:${pct}%"></div></div><span style="font-family:'DM Mono',monospace;font-size:12px;font-weight:600;color:var(--text-mid);min-width:28px;text-align:right">${c.count}</span></div></div>`;}).join('');
+}
+
+// ── Static reference data ──────────────────────
+const SOURCES=[{icon:'📰',name:'Kuwait Times',status:'OK',ms:312},{icon:'📰',name:'Arab Times',status:'OK',ms:284},{icon:'📰',name:'Gulf News',status:'OK',ms:445},{icon:'📰',name:'Khaleej Times',status:'SLOW',ms:1840},{icon:'🛒',name:'IndiansinKuwait',status:'OK',ms:512},{icon:'🛒',name:'OpenSooq KW',status:'OK',ms:390},{icon:'🛒',name:'4Sale Kuwait',status:'SLOW',ms:1620}];
+const SCHEDULE=[{time:'11:00 PM',name:'Full Pipeline',desc:'News + Ads · Every day',status:'active'},{time:'07:00 AM',name:'Health Check',desc:'Source ping + WP API check',status:'active'},{time:'Mon 9 AM',name:'Weekly Report',desc:'Stats summary log',status:'pending'},{time:'—',name:'Backup Run',desc:'Fires if main run fails',status:'paused'}];
+const COUNTRIES=[{flag:'🇰🇼',name:'Kuwait',pct:52},{flag:'🇮🇳',name:'India',pct:18},{flag:'🇵🇭',name:'Philippines',pct:11},{flag:'🇪🇬',name:'Egypt',pct:7},{flag:'🇬🇧',name:'UK',pct:4},{flag:'🌍',name:'Other',pct:8}];
+const HEALTH=[{dot:'h-green',label:'WordPress API',val:'200 OK'},{dot:'h-green',label:'Anthropic API',val:'Healthy'},{dot:'h-green',label:'fal.ai (images)',val:'Online'},{dot:'h-amber',label:'Task Scheduler',val:'Check logs'},{dot:'h-green',label:'WP Media Library',val:'4.2 GB free'},{dot:'h-green',label:'SSL Certificate',val:'Valid 287d'}];
+
+document.getElementById('source-list').innerHTML=SOURCES.map(s=>`<div class="source-item"><span class="source-icon">${s.icon}</span><span class="source-name">${s.name}</span><span class="${s.status==='OK'?'s-ok':s.status==='SLOW'?'s-slow':'s-down'}">${s.status}</span><span class="source-ms">${s.ms}ms</span></div>`).join('');
+document.getElementById('sched-list').innerHTML=SCHEDULE.map(s=>`<div class="sched-item"><div class="sched-time">${s.time}</div><div class="sched-info"><div class="sched-name">${s.name}</div><div class="sched-desc">${s.desc}</div></div><span class="badge badge-${s.status}">${s.status}</span></div>`).join('');
+document.getElementById('country-list').innerHTML=COUNTRIES.map(c=>`<div class="country-item"><span style="width:18px;text-align:center">${c.flag}</span><span style="flex:1;color:var(--text-mid);font-size:12px">${c.name}</span><div class="country-bar-wrap"><div class="country-bar-fill" style="width:${c.pct}%"></div></div><span class="country-pct">${c.pct}%</span></div>`).join('');
+document.getElementById('health-list').innerHTML=HEALTH.map(h=>`<div class="health-item"><div class="health-dot ${h.dot}"></div><span class="health-label">${h.label}</span><span class="health-val">${h.val}</span></div>`).join('');
+
+fullRefresh();
+setInterval(fullRefresh,30000);
+</script>
+</body>
+</html>

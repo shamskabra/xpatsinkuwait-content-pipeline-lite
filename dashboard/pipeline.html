@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XpatsInKuwait — Pipeline</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Noto+Kufi+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#f4f2ee; --bg-card:#ffffff; --bg-hover:#f9f7f4;
+    --border:#e2ddd6; --border-strong:#c8bfb0;
+    --text:#1a1612; --text-mid:#4a4540; --text-dim:#8a837a;
+    --primary:#1a5c3a; --primary-bg:#e8f2ec; --primary-light:#2e7d52;
+    --gold:#b07d2a; --gold-bg:#fdf3e0; --gold-light:#d4a045;
+    --red:#c0392b; --red-bg:#fdecea;
+    --teal:#1a7a6e; --teal-bg:#e6f4f2; --teal-light:#22a090;
+    --amber:#c87320; --amber-bg:#fef3e6;
+    --shadow-sm:0 1px 3px rgba(0,0,0,0.07),0 1px 2px rgba(0,0,0,0.04);
+    --shadow:0 4px 12px rgba(0,0,0,0.08),0 2px 4px rgba(0,0,0,0.04);
+    --radius:8px; --radius-sm:4px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.5;min-height:100vh;}
+
+  header{background:var(--bg-card);border-bottom:1px solid var(--border);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:64px;box-shadow:var(--shadow-sm);position:sticky;top:0;z-index:100;}
+  .logo-area{display:flex;align-items:center;gap:12px;}
+  .logo-icon{width:36px;height:36px;background:var(--primary);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .logo-text h1{font-size:16px;font-weight:700;color:var(--text);letter-spacing:-0.01em;}
+  .logo-text p{font-size:11px;color:var(--text-dim);}
+  .arabic-tag{font-family:'Noto Kufi Arabic',serif;font-size:13px;color:var(--text-dim);border-left:1px solid var(--border);padding-left:12px;margin-left:4px;}
+  .header-right{display:flex;align-items:center;gap:14px;}
+  .nav-tabs{display:flex;gap:3px;}
+  .nav-tab{padding:5px 14px;background:transparent;border:1px solid transparent;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;color:var(--text-dim);cursor:pointer;text-decoration:none;transition:all 0.15s;display:inline-block;}
+  .nav-tab:hover{background:var(--bg);color:var(--text);}
+  .nav-tab.active{background:var(--bg);border-color:var(--border);color:var(--text);font-weight:600;}
+  .live-pill{display:flex;align-items:center;gap:6px;background:var(--teal-bg);color:var(--teal);font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;border:1px solid rgba(26,122,110,0.2);}
+  .live-dot{width:6px;height:6px;border-radius:50%;background:var(--teal-light);animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+  #clock{font-family:'DM Mono',monospace;font-size:13px;color:var(--text-mid);background:var(--bg);padding:4px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);}
+
+  .main{display:grid;grid-template-columns:264px 1fr 296px;min-height:calc(100vh - 64px);}
+  .sidebar-left,.sidebar-right{padding:24px 20px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:22px;background:var(--bg-card);overflow-y:auto;}
+  .sidebar-right{border-right:none;border-left:1px solid var(--border);}
+  .section-head{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-dim);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+
+  .config-field{margin-bottom:10px;}
+  .config-field label{display:block;font-size:11px;font-weight:600;color:var(--text-mid);margin-bottom:4px;}
+  .config-field input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 10px;color:var(--text);font-family:'DM Mono',monospace;font-size:12px;outline:none;transition:border-color 0.15s,box-shadow 0.15s;}
+  .config-field input:focus{border-color:var(--primary-light);box-shadow:0 0 0 3px var(--primary-bg);}
+  .config-field input::placeholder{color:var(--text-dim);}
+  .save-btn{width:100%;padding:7px;background:var(--primary-bg);border:1px solid rgba(26,92,58,0.2);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;color:var(--primary);cursor:pointer;transition:all 0.15s;margin-top:2px;}
+  .save-btn:hover{background:var(--primary);color:#fff;}
+  .save-confirm{font-size:11px;color:var(--primary);text-align:center;margin-top:5px;height:16px;}
+
+  .stat-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;}
+  .stat-row:last-child{border-bottom:none;}
+  .stat-label{color:var(--text-mid);}
+  .stat-val{font-family:'DM Mono',monospace;font-weight:600;font-size:15px;}
+  .stat-val.green{color:var(--primary);}
+  .stat-val.amber{color:var(--amber);}
+  .stat-val.teal{color:var(--teal);}
+
+  .cum-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .cum-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;text-align:center;}
+  .cum-val{font-family:'DM Mono',monospace;font-size:20px;font-weight:700;color:var(--primary);}
+  .cum-val.teal{color:var(--teal);}
+  .cum-val.amber{color:var(--amber);}
+  .cum-lbl{font-size:10px;color:var(--text-dim);font-weight:500;margin-top:1px;}
+
+  .sched-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:13px;border-bottom:1px solid var(--border);}
+  .sched-row:last-child{border-bottom:none;}
+  .badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;letter-spacing:0.05em;text-transform:uppercase;}
+  .badge-active{background:var(--primary-bg);color:var(--primary);}
+  .badge-pending{background:var(--amber-bg);color:var(--amber);}
+  .info-box{background:var(--gold-bg);border:1px solid rgba(176,125,42,0.25);border-radius:var(--radius);padding:12px 14px;font-size:12px;color:var(--text-mid);line-height:1.7;}
+  .info-box strong{color:var(--gold);display:block;margin-bottom:4px;font-size:11px;letter-spacing:0.05em;text-transform:uppercase;}
+  .info-box code{font-family:'DM Mono',monospace;font-size:11px;background:rgba(176,125,42,0.12);padding:1px 5px;border-radius:3px;color:var(--gold);}
+
+  .center-panel{padding:28px 32px;display:flex;flex-direction:column;gap:20px;background:var(--bg);}
+  .panel-title{font-size:22px;font-weight:700;color:var(--text);letter-spacing:-0.02em;}
+  .panel-sub{font-size:13px;color:var(--text-dim);margin-top:2px;}
+
+  .mode-toggle{display:flex;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;}
+  .mode-btn{padding:7px 16px;background:transparent;border:none;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:var(--text-dim);cursor:pointer;transition:all 0.15s;border-right:1px solid var(--border);}
+  .mode-btn:last-child{border-right:none;}
+  .mode-btn.active{background:var(--primary);color:#fff;}
+  .mode-btn:not(.active):hover{background:var(--bg-hover);color:var(--text);}
+
+  .btn{padding:8px 18px;border:none;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.15s;display:inline-flex;align-items:center;gap:6px;}
+  .btn-primary{background:var(--primary);color:#fff;box-shadow:var(--shadow-sm);}
+  .btn-primary:hover{background:var(--primary-light);}
+  .btn-outline{background:var(--bg-card);color:var(--text-mid);border:1px solid var(--border);}
+  .btn-outline:hover{border-color:var(--border-strong);color:var(--text);}
+  .btn-outline.dry-on{border-color:var(--amber);color:var(--amber);background:var(--amber-bg);}
+  .btn-danger{background:var(--bg-card);color:var(--red);border:1px solid rgba(192,57,43,0.25);}
+  .btn-danger:hover{background:var(--red-bg);}
+  .btn:disabled{opacity:0.4;cursor:not-allowed;}
+
+  .dry-banner{display:none;background:var(--amber-bg);border:1px solid rgba(200,115,32,0.3);border-radius:var(--radius-sm);padding:8px 14px;font-size:12px;font-weight:600;color:var(--amber);}
+  .dry-banner.show{display:block;}
+
+  .progress-wrap{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;box-shadow:var(--shadow-sm);}
+  .progress-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--text-dim);margin-bottom:10px;}
+  .progress-meta strong{color:var(--text);font-weight:600;}
+  .progress-track{background:var(--bg);border:1px solid var(--border);border-radius:99px;height:6px;overflow:hidden;}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--teal-light));border-radius:99px;width:0%;transition:width 0.5s ease;}
+
+  .steps-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow-sm);}
+  .steps-grid{display:flex;gap:0;position:relative;}
+  .steps-grid::after{content:'';position:absolute;top:21px;left:22px;right:22px;height:2px;background:var(--border);z-index:0;}
+  .step{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;z-index:1;}
+  .step-node{width:44px;height:44px;border-radius:50%;border:2px solid var(--border);background:var(--bg-card);display:flex;align-items:center;justify-content:center;font-size:18px;transition:all 0.3s;position:relative;}
+  .step.active .step-node{border-color:var(--amber);background:var(--amber-bg);box-shadow:0 0 0 4px rgba(200,115,32,0.12);animation:sP 1.5s infinite;}
+  .step.done   .step-node{border-color:var(--primary);background:var(--primary-bg);}
+  .step.error  .step-node{border-color:var(--red);background:var(--red-bg);}
+  @keyframes sP{0%,100%{box-shadow:0 0 0 4px rgba(200,115,32,0.12)}50%{box-shadow:0 0 0 8px rgba(200,115,32,0.06)}}
+  .step-tick{position:absolute;bottom:-3px;right:-3px;width:16px;height:16px;border-radius:50%;background:var(--primary);border:2px solid var(--bg-card);color:#fff;font-size:8px;font-weight:700;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(0);transition:all 0.25s cubic-bezier(0.34,1.56,0.64,1);}
+  .step.done .step-tick{opacity:1;transform:scale(1);}
+  .step-lbl{font-size:10px;font-weight:500;color:var(--text-dim);text-align:center;line-height:1.4;}
+  .step.active .step-lbl{color:var(--amber);font-weight:600;}
+  .step.done   .step-lbl{color:var(--primary);font-weight:600;}
+  .step.error  .step-lbl{color:var(--red);}
+
+  .terminal{background:#1c2033;border-radius:var(--radius);overflow:hidden;flex:1;min-height:260px;display:flex;flex-direction:column;box-shadow:var(--shadow);}
+  .term-bar{background:#242840;padding:10px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.06);}
+  .tdot{width:10px;height:10px;border-radius:50%;}
+  .tdot-r{background:#ff5f57}.tdot-y{background:#febc2e}.tdot-g{background:#28c840}
+  .term-label{font-family:'DM Mono',monospace;font-size:11px;color:rgba(255,255,255,0.3);margin-left:6px;}
+  .term-body{flex:1;padding:14px 16px;overflow-y:auto;font-family:'DM Mono',monospace;font-size:12px;line-height:1.9;}
+  .log{display:flex;gap:10px;opacity:0;animation:lF 0.2s forwards;}
+  @keyframes lF{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+  .log-t{color:#44516e;flex-shrink:0;}
+  .log-lv{flex-shrink:0;width:52px;text-align:right;font-weight:500;}
+  .log-info    .log-lv{color:#63b3ed;}
+  .log-warn    .log-lv{color:#f6ad55;}
+  .log-error   .log-lv{color:#fc8181;}
+  .log-success .log-lv{color:#68d391;}
+  .log-msg{color:#d8e0f0;}
+  .cursor{display:inline-block;width:7px;height:13px;background:#63b3ed;animation:blink 1s step-end infinite;vertical-align:text-bottom;margin-left:2px;}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+  ::-webkit-scrollbar{width:4px;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+  .term-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);}
+
+  .article-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;margin-bottom:8px;border-left:3px solid var(--gold-light);transition:box-shadow 0.15s;}
+  .article-card:hover{box-shadow:var(--shadow-sm);}
+  .card-cat{font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--gold);margin-bottom:4px;}
+  .card-title{font-size:13px;font-weight:600;color:var(--text);line-height:1.4;margin-bottom:6px;}
+  .card-meta{display:flex;justify-content:space-between;font-size:11px;color:var(--text-dim);}
+  .card-score{color:var(--primary);font-weight:600;}
+  .ad-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:8px;border-left:3px solid var(--teal-light);}
+  .ad-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px;}
+  .ad-detail{font-size:11px;color:var(--text-dim);}
+  .ad-price{color:var(--teal);font-weight:600;}
+  .empty-st{font-size:12px;color:var(--text-dim);padding:8px 0;font-style:italic;}
+
+  .history-item{padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;}
+  .history-item:last-child{border-bottom:none;}
+  .history-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;}
+  .history-time{font-family:'DM Mono',monospace;font-size:11px;color:var(--text-dim);}
+  .history-detail{font-size:11px;color:var(--text-dim);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-area">
+    <div class="logo-icon">🕌</div>
+    <div class="logo-text"><h1>XpatsInKuwait</h1><p>Content Command Center</p></div>
+    <span class="arabic-tag">مركز المحتوى</span>
+  </div>
+  <div class="header-right">
+    <div class="nav-tabs">
+      <span class="nav-tab active">⚙ Pipeline</span>
+      <a class="nav-tab" href="analytics.html">📊 Analytics</a>
+    </div>
+    <div class="live-pill"><div class="live-dot"></div><span id="pill-txt">Pipeline Ready</span></div>
+    <div id="clock">—</div>
+  </div>
+</header>
+
+<div class="main">
+  <!-- LEFT -->
+  <aside class="sidebar-left">
+    <div>
+      <div class="section-head">⚙ Configuration</div>
+      <div class="config-field"><label>WordPress URL</label><input id="wp-url" placeholder="https://xpatsinkuwait.com"/></div>
+      <div class="config-field"><label>WP Username</label><input id="wp-user" placeholder="admin"/></div>
+      <div class="config-field"><label>App Password</label><input type="password" id="wp-pass" placeholder="xxxx xxxx xxxx xxxx"/></div>
+      <div class="config-field"><label>Anthropic API Key</label><input type="password" id="ant-key" placeholder="sk-ant-..."/></div>
+      <div class="config-field"><label>fal.ai API Key</label><input type="password" id="fal-key" placeholder="fal-..."/></div>
+      <button class="save-btn" onclick="saveConfig()">💾 Save Configuration</button>
+      <div class="save-confirm" id="save-confirm"></div>
+    </div>
+
+    <div>
+      <div class="section-head">📊 This Run</div>
+      <div class="stat-row"><span class="stat-label">Articles Posted</span><span class="stat-val green" id="s-articles">0</span></div>
+      <div class="stat-row"><span class="stat-label">Ads Published</span><span class="stat-val teal" id="s-ads">0</span></div>
+      <div class="stat-row"><span class="stat-label">Skipped (dupes)</span><span class="stat-val" id="s-dupes">0</span></div>
+      <div class="stat-row"><span class="stat-label">API Calls</span><span class="stat-val amber" id="s-api">0</span></div>
+      <div class="stat-row"><span class="stat-label">Images Generated</span><span class="stat-val" id="s-imgs">0</span></div>
+      <div class="stat-row"><span class="stat-label">Last Run</span><span class="stat-val" style="font-size:12px" id="s-time">—</span></div>
+    </div>
+
+    <div>
+      <div class="section-head">📈 All-Time Totals</div>
+      <div class="cum-grid">
+        <div class="cum-card"><div class="cum-val" id="c-articles">0</div><div class="cum-lbl">Articles</div></div>
+        <div class="cum-card"><div class="cum-val teal" id="c-ads">0</div><div class="cum-lbl">Ads</div></div>
+        <div class="cum-card"><div class="cum-val amber" id="c-runs">0</div><div class="cum-lbl">Runs</div></div>
+        <div class="cum-card"><div class="cum-val" id="c-api">0</div><div class="cum-lbl">API Calls</div></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-head">🕙 Schedule · Kuwait (UTC+3)</div>
+      <div class="sched-row"><span>11:00 PM — Full Pipeline</span><span class="badge badge-active">Active</span></div>
+      <div class="sched-row"><span>Next run</span><span class="badge badge-pending" id="next-run">—</span></div>
+      <div class="info-box">
+        <strong>🪟 Windows Task Scheduler</strong>
+        Run once to install the daily 11 PM task:<br><br>
+        <code>python scheduler_windows.py --install</code><br><br>
+        Logs → <code>logs\task_scheduler.log</code><br>
+        Status → <code>python scheduler_windows.py --status</code>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CENTER -->
+  <main class="center-panel">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+      <div>
+        <div class="panel-title">Daily Pipeline</div>
+        <div class="panel-sub">Kuwait + GCC Content · Full mode · 11:00 PM KWT daily</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;align-items:flex-end">
+        <div class="mode-toggle">
+          <button class="mode-btn active" onclick="setMode('full')" id="mode-full">Full</button>
+          <button class="mode-btn" onclick="setMode('news')" id="mode-news">News Only</button>
+          <button class="mode-btn" onclick="setMode('ads')"  id="mode-ads">Ads Only</button>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-outline" onclick="toggleDry()" id="dry-btn">☁ Dry Run</button>
+          <button class="btn btn-primary" onclick="runPipeline()" id="run-btn">▶ Run Now</button>
+          <button class="btn btn-danger"  onclick="stopPipeline()" id="stop-btn" disabled>■ Stop</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="dry-banner" id="dry-banner">⚠ Dry Run Mode — Simulating pipeline. Nothing will be posted to WordPress.</div>
+
+    <div class="progress-wrap">
+      <div class="progress-meta"><strong id="prog-lbl">Ready to run</strong><span id="prog-pct">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
+    </div>
+
+    <div class="steps-card"><div class="steps-grid" id="steps-grid"></div></div>
+
+    <div class="terminal">
+      <div class="term-bar">
+        <div class="tdot tdot-r"></div><div class="tdot tdot-y"></div><div class="tdot tdot-g"></div>
+        <span class="term-label">pipeline.log — scheduled 23:00 Kuwait time (UTC+3)</span>
+      </div>
+      <div class="term-body" id="term-body">
+        <div class="log log-info">
+          <span class="log-t">—</span><span class="log-lv">   INFO</span>
+          <span class="log-msg">XpatsInKuwait v2.1 ready. Scheduled: 23:00 KWT via Windows Task Scheduler.<span class="cursor"></span></span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- RIGHT -->
+  <aside class="sidebar-right">
+    <div>
+      <div class="section-head">📰 News Preview</div>
+      <div id="news-panel"><div class="empty-st">Articles appear here after a run.</div></div>
+    </div>
+    <div>
+      <div class="section-head">📋 Ads Preview</div>
+      <div id="ads-panel"><div class="empty-st">Classified ads appear here after a run.</div></div>
+    </div>
+    <div>
+      <div class="section-head">🕐 Run History</div>
+      <div id="history-panel"><div class="empty-st">No runs recorded yet.</div></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+// ── Shared store (read by analytics.html) ──────
+const STORE_KEY='xik_data';
+function loadStore(){try{return JSON.parse(localStorage.getItem(STORE_KEY))||blankStore();}catch(e){return blankStore();}}
+function saveStore(d){localStorage.setItem(STORE_KEY,JSON.stringify(d));}
+function blankStore(){return{totals:{articles:0,ads:0,runs:0,apiCalls:0,images:0,dupes:0},history:[],daily:{},lastRun:null};}
+
+// ── Clock ──────────────────────────────────────
+function kwNow(){return new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kuwait'}));}
+function pad(n){return String(n).padStart(2,'0');}
+function tick(){const k=kwNow();document.getElementById('clock').textContent=`${pad(k.getHours())}:${pad(k.getMinutes())}:${pad(k.getSeconds())} KWT`;}
+setInterval(tick,1000);tick();
+function nextRun(){const kw=kwNow(),t=new Date(kw);t.setHours(23,0,0,0);if(kw>=t)t.setDate(t.getDate()+1);const d=t-kw,h=Math.floor(d/3600000),m=Math.floor((d%3600000)/60000);document.getElementById('next-run').textContent=`in ${h}h ${m}m`;}
+setInterval(nextRun,60000);nextRun();
+
+// ── Config persistence ─────────────────────────
+function saveConfig(){
+  localStorage.setItem('xik_config',JSON.stringify({
+    wpUrl:document.getElementById('wp-url').value,
+    wpUser:document.getElementById('wp-user').value,
+    wpPass:document.getElementById('wp-pass').value,
+    antKey:document.getElementById('ant-key').value,
+    falKey:document.getElementById('fal-key').value,
+  }));
+  const c=document.getElementById('save-confirm');c.textContent='✓ Saved';setTimeout(()=>c.textContent='',2000);
+}
+(function loadConfig(){
+  try{
+    const c=JSON.parse(localStorage.getItem('xik_config')||'{}');
+    if(c.wpUrl) document.getElementById('wp-url').value=c.wpUrl;
+    if(c.wpUser)document.getElementById('wp-user').value=c.wpUser;
+    if(c.wpPass)document.getElementById('wp-pass').value=c.wpPass;
+    if(c.antKey)document.getElementById('ant-key').value=c.antKey;
+    if(c.falKey)document.getElementById('fal-key').value=c.falKey;
+  }catch(e){}
+})();
+
+// ── Cumulative display ─────────────────────────
+function refreshCumulative(){
+  const d=loadStore();
+  document.getElementById('c-articles').textContent=d.totals.articles;
+  document.getElementById('c-ads').textContent=d.totals.ads;
+  document.getElementById('c-runs').textContent=d.totals.runs;
+  document.getElementById('c-api').textContent=d.totals.apiCalls;
+  renderHistory(d.history);
+}
+refreshCumulative();
+
+function renderHistory(hist){
+  if(!hist||!hist.length){document.getElementById('history-panel').innerHTML='<div class="empty-st">No runs recorded yet.</div>';return;}
+  document.getElementById('history-panel').innerHTML=[...hist].reverse().slice(0,10).map(r=>{
+    const kw=new Date(new Date(r.ts).toLocaleString('en-US',{timeZone:'Asia/Kuwait'}));
+    const label=`${kw.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})} · ${pad(kw.getHours())}:${pad(kw.getMinutes())} KWT`;
+    const modeLabel=r.mode.toUpperCase()+(r.dry?' [DRY]':'');
+    return `<div class="history-item">
+      <div class="history-top"><span style="font-weight:600;color:var(--text)">${modeLabel}</span><span class="history-time">${label}</span></div>
+      <div class="history-detail">${r.dry?'<span style="color:var(--amber)">Dry run — nothing posted</span>':`📰 ${r.articles} articles · 📋 ${r.ads} ads · 🔁 ${r.api} API calls`}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── Pipeline state ─────────────────────────────
+let mode='full',dry=false,running=false,aborted=false;
+let stats={articles:0,ads:0,dupes:0,api:0,imgs:0};
+const STEPS={
+  full:[{i:'🔍',l:'Search\nKuwait'},{i:'🌍',l:'Search\nGCC'},{i:'⭐',l:'Score &\nSelect'},{i:'✍️',l:'Rewrite\nContent'},{i:'🖼️',l:'Generate\nImages'},{i:'📰',l:'Post\nNews'},{i:'🛒',l:'Scrape\nAds'},{i:'♻️',l:'Rewrite\nAds'},{i:'📋',l:'Post\nAds'}],
+  news:[{i:'🔍',l:'Search\nKuwait'},{i:'🌍',l:'Search\nGCC'},{i:'⭐',l:'Score &\nSelect'},{i:'✍️',l:'Rewrite\nContent'},{i:'🖼️',l:'Generate\nImages'},{i:'📰',l:'Post\nNews'}],
+  ads:[{i:'🛒',l:'Scrape\nAds'},{i:'🔎',l:'Fetch\nDetails'},{i:'♻️',l:'Rewrite\nAds'},{i:'📋',l:'Post\nAds'}],
+};
+
+function renderSteps(){document.getElementById('steps-grid').innerHTML=STEPS[mode].map((s,i)=>`<div class="step" id="st-${i}"><div class="step-node">${s.i}<div class="step-tick">✓</div></div><div class="step-lbl">${s.l}</div></div>`).join('');}
+renderSteps();
+function ss(i,state){const e=document.getElementById('st-'+i);if(e)e.className='step '+state;}
+function setMode(m){if(running)return;mode=m;['full','news','ads'].forEach(k=>document.getElementById('mode-'+k).classList.toggle('active',k===m));renderSteps();setProgress(0,'Ready to run');}
+function toggleDry(){dry=!dry;document.getElementById('dry-btn').classList.toggle('dry-on',dry);document.getElementById('dry-banner').classList.toggle('show',dry);}
+function setProgress(p,l){document.getElementById('prog-fill').style.width=p+'%';document.getElementById('prog-pct').textContent=Math.round(p)+'%';document.getElementById('prog-lbl').textContent=l;}
+function refreshStats(){['articles','ads','dupes','api','imgs'].forEach(k=>document.getElementById('s-'+k).textContent=stats[k]);}
+function log(msg,lvl='info'){
+  const tb=document.getElementById('term-body');tb.querySelectorAll('.cursor').forEach(e=>e.remove());
+  const kw=kwNow(),p2=n=>String(n).padStart(2,'0'),t=`${p2(kw.getHours())}:${p2(kw.getMinutes())}:${p2(kw.getSeconds())}`;
+  const d=document.createElement('div');d.className=`log log-${lvl}`;
+  d.innerHTML=`<span class="log-t">${t}</span><span class="log-lv">${lvl.toUpperCase().padStart(7)}</span><span class="log-msg">${msg}</span>`;
+  tb.appendChild(d);tb.scrollTop=tb.scrollHeight;
+}
+function clearLog(){document.getElementById('term-body').innerHTML='';}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function runPipeline(){
+  if(running)return;
+  running=true;aborted=false;stats={articles:0,ads:0,dupes:0,api:0,imgs:0};
+  document.getElementById('run-btn').disabled=true;document.getElementById('stop-btn').disabled=false;
+  document.getElementById('dry-btn').disabled=true;
+  ['full','news','ads'].forEach(k=>document.getElementById('mode-'+k).disabled=true);
+  document.getElementById('pill-txt').textContent='Running…';
+  clearLog();renderSteps();
+
+  log(`Starting ${mode.toUpperCase()} pipeline${dry?' [DRY RUN]':''}...`,'info');
+  log('Scheduled: daily 23:00 Kuwait time · Windows Task Scheduler','info');
+  await sleep(300);
+
+  const fns={
+    full:[sKuwait,sGCC,sScore,sRewrite,sImages,sPostNews,sScrape,sFetchDet,sRewriteAds,sPostAds],
+    news:[sKuwait,sGCC,sScore,sRewrite,sImages,sPostNews],
+    ads:[sScrape,sFetchDet,sRewriteAds,sPostAds],
+  };
+  const steps=STEPS[mode],handlers=fns[mode];
+  for(let i=0;i<handlers.length;i++){
+    if(aborted)break;ss(i,'active');setProgress((i/handlers.length)*95,steps[i].l.replace('\n',' '));
+    await handlers[i]();if(aborted){ss(i,'error');break;}ss(i,'done');refreshStats();await sleep(150);
+  }
+
+  if(!aborted){
+    setProgress(100,'Pipeline complete ✓');
+    log('─────────────────────────────────────────','info');
+    log(`Done! Articles: ${stats.articles} · Ads: ${stats.ads} · API calls: ${stats.api} · Images: ${stats.imgs}`,'success');
+    if(dry)log('DRY RUN — nothing was posted to WordPress.','warn');
+
+    const kw=kwNow();
+    document.getElementById('s-time').textContent=`${pad(kw.getHours())}:${pad(kw.getMinutes())} KWT`;
+    if(mode!=='ads')renderNews();if(mode!=='news')renderAds();
+
+    // ── Write to shared store so analytics.html picks it up ──
+    const store=loadStore();
+    const runRecord={ts:new Date().toISOString(),mode,dry,articles:dry?0:stats.articles,ads:dry?0:stats.ads,api:stats.api,imgs:stats.imgs,dupes:stats.dupes};
+    if(!dry){
+      store.totals.articles+=stats.articles;store.totals.ads+=stats.ads;store.totals.runs+=1;
+      store.totals.apiCalls+=stats.api;store.totals.images+=stats.imgs;store.totals.dupes+=stats.dupes;
+      store.lastRun=new Date().toISOString();
+      const dayKey=`${kw.getFullYear()}-${pad(kw.getMonth()+1)}-${pad(kw.getDate())}`;
+      if(!store.daily[dayKey])store.daily[dayKey]={articles:0,ads:0,apiCalls:0,images:0,runs:0};
+      store.daily[dayKey].articles+=stats.articles;store.daily[dayKey].ads+=stats.ads;
+      store.daily[dayKey].apiCalls+=stats.api;store.daily[dayKey].images+=stats.imgs;store.daily[dayKey].runs+=1;
+    }
+    store.history.push(runRecord);if(store.history.length>40)store.history=store.history.slice(-40);
+    saveStore(store);refreshCumulative();
+    document.getElementById('pill-txt').textContent='Pipeline Ready';
+  }else{
+    setProgress(0,'Pipeline stopped');log('Pipeline aborted.','warn');
+    document.getElementById('pill-txt').textContent='Pipeline Ready';
+  }
+
+  running=false;document.getElementById('run-btn').disabled=false;document.getElementById('stop-btn').disabled=true;
+  document.getElementById('dry-btn').disabled=false;
+  ['full','news','ads'].forEach(k=>document.getElementById('mode-'+k).disabled=false);
+}
+function stopPipeline(){aborted=true;}
+
+// ── Step simulators (matching actual scripts/run_pipeline.py steps) ────────
+async function sKuwait(){for(const s of['Kuwait Times','Arab Times','Times of Kuwait']){log(`Fetching ${s}...`);await sleep(500);}log('Found 18 Kuwait articles.','success');stats.api+=3;}
+async function sGCC(){for(const s of['Gulf News','Khaleej Times']){log(`Fetching ${s}...`);await sleep(500);}log('Found 12 GCC articles. Total pool: 30.','success');stats.api+=2;}
+async function sScore(){log('Scoring 30 articles for expat relevance...');await sleep(700);log('"Traffic fines 2026" → score 94','info');log('"Gulf unified visa" → score 91','info');log('"Summer electricity hours" → score 88','info');await sleep(300);log('11 duplicates skipped (WP dedup check).','warn');stats.dupes+=11;log('Top 3 articles selected.','success');}
+async function sRewrite(){const a=['Traffic fines 2026','Gulf unified visa','Summer electricity hours'];for(let i=0;i<3;i++){log(`Rewriting "${a[i]}" via Claude claude-3-haiku-20240307...`);await sleep(900);stats.api+=2;log(`Article ${i+1}: ~420 words written, expat angle added.`,'success');}}
+async function sImages(){for(let i=0;i<3;i++){log(`Generating image ${i+1}/3 via fal.ai FLUX Schnell...`);await sleep(1000);log(`Image ${i+1} (768×576) uploaded to WP Media Library.`,'success');stats.imgs++;stats.api++;}}
+async function sPostNews(){const t=['Traffic Fines 2026','Gulf Unified Visa','Summer Electricity Hours'];const c=['Kuwait News','GCC News','Kuwait News'];for(let i=0;i<3;i++){if(dry){log(`[DRY RUN] Would post "${t[i]}" → ${c[i]}`,'warn');await sleep(200);}else{log(`Posting "${t[i]}" → ${c[i]}...`);await sleep(600);log(`Post #${3001+i} published ✅`,'success');stats.articles++;}}}
+async function sScrape(){log('Fetching IndiansinKuwait.com classifieds...');await sleep(500);for(const c of['Situation-Vacant','Accommodation','Cars','Electronics','Services']){log(`Scraping category: ${c}`);await sleep(280);}log('5 ads collected (max_ads_per_run cap reached).','success');}
+async function sFetchDet(){for(let i=0;i<5;i++){log(`Fetching detail page ${i+1}/5...`);await sleep(340);}log('Phone numbers & prices extracted verbatim.','success');}
+async function sRewriteAds(){const a=['2BHK Salmiya Furnished','English Teacher Hawalli','Toyota Camry 2021','iPhone 15 Pro','Document Translation'];for(let i=0;i<5;i++){log(`Rewriting ad: "${a[i]}" via Claude API...`);await sleep(400);stats.api++;}log('All 5 ads rewritten. Prices & phones preserved verbatim.','success');}
+async function sPostAds(){const a=['2BHK Salmiya Furnished','English Teacher Hawalli','Toyota Camry 2021','iPhone 15 Pro','Document Translation'];const c=['Accommodation','Jobs','Cars','Electronics','Services'];for(let i=0;i<5;i++){if(dry){log(`[DRY RUN] Would post ad: "${a[i]}"`,'warn');await sleep(200);}else{log(`Posting ad: "${a[i]}" → ${c[i]}...`);await sleep(500);log(`Ad post #${4001+i} published ✅`,'success');stats.ads++;}}}
+
+// ── Preview cards ──────────────────────────────
+const ARTS=[{cat:'Kuwait News',title:'Kuwait Introduces New Traffic Fine System for 2026',score:94,words:412,src:'Kuwait Times'},{cat:'GCC News',title:'Gulf States Agree on Unified Visa for Residents',score:91,words:445,src:'Gulf News'},{cat:'Kuwait News',title:'Electricity Ministry Announces Summer Hours for Expat Workers',score:88,words:387,src:'Arab Times'}];
+const ADS=[{cat:'Accommodation',title:'2BHK in Salmiya — Furnished, Near Beach',price:'KD 380/mo'},{cat:'Jobs',title:'English Teacher Wanted — Hawalli School',price:'KD 550/mo'},{cat:'Cars',title:'Toyota Camry 2021 — Low Mileage',price:'KD 4,200'},{cat:'Electronics',title:'iPhone 15 Pro 256GB — Like New',price:'KD 145'},{cat:'Services',title:'Arabic/English Document Translation',price:'KD 10/page'}];
+function renderNews(){document.getElementById('news-panel').innerHTML=ARTS.map(a=>`<div class="article-card"><div class="card-cat">${a.cat}</div><div class="card-title">${a.title}</div><div class="card-meta"><span>${a.src} · ${a.words}w</span><span class="card-score">Score ${a.score}</span></div></div>`).join('');}
+function renderAds(){document.getElementById('ads-panel').innerHTML=ADS.map(a=>`<div class="ad-card"><div class="card-cat" style="color:var(--teal);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px">${a.cat}</div><div class="ad-title">${a.title}</div><div class="ad-detail"><span class="ad-price">${a.price}</span></div></div>`).join('');}
+</script>
+</body>
+</html>

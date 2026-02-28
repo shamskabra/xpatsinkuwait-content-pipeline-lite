@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XpatsInKuwait — Pipeline</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Noto+Kufi+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#f4f2ee; --bg-card:#ffffff; --bg-hover:#f9f7f4;
+    --border:#e2ddd6; --border-strong:#c8bfb0;
+    --text:#1a1612; --text-mid:#4a4540; --text-dim:#8a837a;
+    --primary:#1a5c3a; --primary-bg:#e8f2ec; --primary-light:#2e7d52;
+    --gold:#b07d2a; --gold-bg:#fdf3e0; --gold-light:#d4a045;
+    --red:#c0392b; --red-bg:#fdecea;
+    --teal:#1a7a6e; --teal-bg:#e6f4f2; --teal-light:#22a090;
+    --amber:#c87320; --amber-bg:#fef3e6;
+    --shadow-sm:0 1px 3px rgba(0,0,0,0.07),0 1px 2px rgba(0,0,0,0.04);
+    --shadow:0 4px 12px rgba(0,0,0,0.08),0 2px 4px rgba(0,0,0,0.04);
+    --radius:8px; --radius-sm:4px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.5;min-height:100vh;}
+
+  /* ── Header ── */
+  header{background:var(--bg-card);border-bottom:1px solid var(--border);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:64px;box-shadow:var(--shadow-sm);position:sticky;top:0;z-index:100;}
+  .logo-area{display:flex;align-items:center;gap:12px;}
+  .logo-icon{width:36px;height:36px;background:var(--primary);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .logo-text h1{font-size:16px;font-weight:700;color:var(--text);letter-spacing:-0.01em;}
+  .logo-text p{font-size:11px;color:var(--text-dim);}
+  .arabic-tag{font-family:'Noto Kufi Arabic',serif;font-size:13px;color:var(--text-dim);border-left:1px solid var(--border);padding-left:12px;margin-left:4px;}
+  .header-right{display:flex;align-items:center;gap:14px;}
+
+  /* nav tabs */
+  .nav-tabs{display:flex;gap:3px;}
+  .nav-tab{padding:5px 14px;background:transparent;border:1px solid transparent;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;color:var(--text-dim);cursor:pointer;text-decoration:none;transition:all 0.15s;display:inline-block;}
+  .nav-tab:hover{background:var(--bg);color:var(--text);}
+  .nav-tab.active{background:var(--bg);border-color:var(--border);color:var(--text);font-weight:600;}
+
+  .live-pill{display:flex;align-items:center;gap:6px;background:var(--teal-bg);color:var(--teal);font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;border:1px solid rgba(26,122,110,0.2);}
+  .live-dot{width:6px;height:6px;border-radius:50%;background:var(--teal-light);animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+  #clock{font-family:'DM Mono',monospace;font-size:13px;color:var(--text-mid);background:var(--bg);padding:4px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);}
+
+  /* ── Layout ── */
+  .main{display:grid;grid-template-columns:260px 1fr 300px;min-height:calc(100vh - 64px);}
+  .sidebar-left,.sidebar-right{padding:24px 20px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:24px;background:var(--bg-card);}
+  .sidebar-right{border-right:none;border-left:1px solid var(--border);}
+  .section-head{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-dim);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+
+  /* config */
+  .config-field{margin-bottom:11px;}
+  .config-field label{display:block;font-size:11px;font-weight:600;color:var(--text-mid);margin-bottom:5px;}
+  .config-field input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 10px;color:var(--text);font-family:'DM Mono',monospace;font-size:12px;outline:none;transition:border-color 0.15s,box-shadow 0.15s;}
+  .config-field input:focus{border-color:var(--primary-light);box-shadow:0 0 0 3px var(--primary-bg);}
+  .config-field input::placeholder{color:var(--text-dim);}
+  .save-btn{width:100%;margin-top:4px;padding:7px;background:var(--primary-bg);border:1px solid rgba(26,92,58,0.2);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;color:var(--primary);cursor:pointer;transition:all 0.15s;}
+  .save-btn:hover{background:var(--primary);color:#fff;}
+  .save-confirm{font-size:11px;color:var(--primary);text-align:center;margin-top:5px;height:16px;transition:opacity 0.3s;}
+
+  /* stats */
+  .stat-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;}
+  .stat-row:last-child{border-bottom:none;}
+  .stat-label{color:var(--text-mid);}
+  .stat-val{font-family:'DM Mono',monospace;font-weight:600;font-size:15px;}
+  .stat-val.green{color:var(--primary);}
+  .stat-val.amber{color:var(--amber);}
+
+  /* cumulative stats */
+  .cum-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;}
+  .cum-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;text-align:center;}
+  .cum-val{font-family:'DM Mono',monospace;font-size:18px;font-weight:700;color:var(--primary);}
+  .cum-val.teal{color:var(--teal);}
+  .cum-val.amber{color:var(--amber);}
+  .cum-lbl{font-size:10px;color:var(--text-dim);font-weight:500;margin-top:2px;}
+
+  /* sched */
+  .sched-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:13px;border-bottom:1px solid var(--border);}
+  .sched-row:last-child{border-bottom:none;}
+  .badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;letter-spacing:0.05em;text-transform:uppercase;}
+  .badge-active{background:var(--primary-bg);color:var(--primary);}
+  .badge-pending{background:var(--amber-bg);color:var(--amber);}
+  .info-box{background:var(--gold-bg);border:1px solid rgba(176,125,42,0.25);border-radius:var(--radius);padding:12px 14px;font-size:12px;color:var(--text-mid);line-height:1.7;margin-top:12px;}
+  .info-box strong{color:var(--gold);display:block;margin-bottom:4px;font-size:11px;letter-spacing:0.05em;text-transform:uppercase;}
+  .info-box code{font-family:'DM Mono',monospace;font-size:11px;background:rgba(176,125,42,0.12);padding:1px 5px;border-radius:3px;color:var(--gold);}
+
+  /* center */
+  .center-panel{padding:28px 32px;display:flex;flex-direction:column;gap:20px;background:var(--bg);}
+  .panel-title{font-size:22px;font-weight:700;color:var(--text);letter-spacing:-0.02em;}
+  .panel-sub{font-size:13px;color:var(--text-dim);margin-top:2px;}
+
+  /* mode toggle */
+  .mode-toggle{display:flex;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;}
+  .mode-btn{padding:7px 16px;background:transparent;border:none;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:var(--text-dim);cursor:pointer;transition:all 0.15s;border-right:1px solid var(--border);}
+  .mode-btn:last-child{border-right:none;}
+  .mode-btn.active{background:var(--primary);color:#fff;}
+  .mode-btn:not(.active):hover{background:var(--bg-hover);color:var(--text);}
+
+  /* buttons */
+  .btn{padding:8px 18px;border:none;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.15s;display:inline-flex;align-items:center;gap:6px;}
+  .btn-primary{background:var(--primary);color:#fff;box-shadow:var(--shadow-sm);}
+  .btn-primary:hover{background:var(--primary-light);box-shadow:var(--shadow);}
+  .btn-outline{background:var(--bg-card);color:var(--text-mid);border:1px solid var(--border);}
+  .btn-outline:hover{border-color:var(--border-strong);color:var(--text);}
+  .btn-outline.dry-on{border-color:var(--amber);color:var(--amber);background:var(--amber-bg);}
+  .btn-danger{background:var(--bg-card);color:var(--red);border:1px solid rgba(192,57,43,0.25);}
+  .btn-danger:hover{background:var(--red-bg);}
+  .btn:disabled{opacity:0.4;cursor:not-allowed;}
+
+  .dry-banner{display:none;background:var(--amber-bg);border:1px solid rgba(200,115,32,0.3);border-radius:var(--radius-sm);padding:8px 14px;font-size:12px;font-weight:600;color:var(--amber);}
+  .dry-banner.show{display:block;}
+
+  /* progress */
+  .progress-wrap{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;box-shadow:var(--shadow-sm);}
+  .progress-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--text-dim);margin-bottom:10px;}
+  .progress-meta strong{color:var(--text);font-weight:600;}
+  .progress-track{background:var(--bg);border:1px solid var(--border);border-radius:99px;height:6px;overflow:hidden;}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--teal-light));border-radius:99px;width:0%;transition:width 0.5s ease;}
+
+  /* steps */
+  .steps-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow-sm);}
+  .steps-grid{display:flex;gap:0;position:relative;}
+  .steps-grid::after{content:'';position:absolute;top:21px;left:22px;right:22px;height:2px;background:var(--border);z-index:0;}
+  .step{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;z-index:1;}
+  .step-node{width:44px;height:44px;border-radius:50%;border:2px solid var(--border);background:var(--bg-card);display:flex;align-items:center;justify-content:center;font-size:18px;transition:all 0.3s;position:relative;}
+  .step.active .step-node{border-color:var(--amber);background:var(--amber-bg);box-shadow:0 0 0 4px rgba(200,115,32,0.12);animation:sP 1.5s infinite;}
+  .step.done   .step-node{border-color:var(--primary);background:var(--primary-bg);}
+  .step.error  .step-node{border-color:var(--red);background:var(--red-bg);}
+  @keyframes sP{0%,100%{box-shadow:0 0 0 4px rgba(200,115,32,0.12)}50%{box-shadow:0 0 0 8px rgba(200,115,32,0.06)}}
+  .step-tick{position:absolute;bottom:-3px;right:-3px;width:16px;height:16px;border-radius:50%;background:var(--primary);border:2px solid var(--bg-card);color:#fff;font-size:8px;font-weight:700;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(0);transition:all 0.25s cubic-bezier(0.34,1.56,0.64,1);}
+  .step.done .step-tick{opacity:1;transform:scale(1);}
+  .step-lbl{font-size:10px;font-weight:500;color:var(--text-dim);text-align:center;line-height:1.4;}
+  .step.active .step-lbl{color:var(--amber);font-weight:600;}
+  .step.done   .step-lbl{color:var(--primary);font-weight:600;}
+  .step.error  .step-lbl{color:var(--red);}
+
+  /* terminal */
+  .terminal{background:#1c2033;border-radius:var(--radius);overflow:hidden;flex:1;min-height:240px;display:flex;flex-direction:column;box-shadow:var(--shadow);}
+  .term-bar{background:#242840;padding:10px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.06);}
+  .tdot{width:10px;height:10px;border-radius:50%;}
+  .tdot-r{background:#ff5f57}.tdot-y{background:#febc2e}.tdot-g{background:#28c840}
+  .term-label{font-family:'DM Mono',monospace;font-size:11px;color:rgba(255,255,255,0.3);margin-left:6px;}
+  .term-body{flex:1;padding:14px 16px;overflow-y:auto;font-family:'DM Mono',monospace;font-size:12px;line-height:1.9;}
+  .log{display:flex;gap:10px;opacity:0;animation:lF 0.2s forwards;}
+  @keyframes lF{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+  .log-t{color:#44516e;flex-shrink:0;}
+  .log-lv{flex-shrink:0;width:52px;text-align:right;font-weight:500;}
+  .log-info    .log-lv{color:#63b3ed;}
+  .log-warn    .log-lv{color:#f6ad55;}
+  .log-error   .log-lv{color:#fc8181;}
+  .log-success .log-lv{color:#68d391;}
+  .log-msg{color:#d8e0f0;}
+  .cursor{display:inline-block;width:7px;height:13px;background:#63b3ed;animation:blink 1s step-end infinite;vertical-align:text-bottom;margin-left:2px;}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+  ::-webkit-scrollbar{width:4px;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+  .term-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);}
+
+  /* cards */
+  .article-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;margin-bottom:8px;border-left:3px solid var(--gold-light);transition:box-shadow 0.15s;}
+  .article-card:hover{box-shadow:var(--shadow-sm);}
+  .card-cat{font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--gold);margin-bottom:4px;}
+  .card-title{font-size:13px;font-weight:600;color:var(--text);line-height:1.4;margin-bottom:6px;}
+  .card-meta{display:flex;justify-content:space-between;font-size:11px;color:var(--text-dim);}
+  .card-score{color:var(--primary);font-weight:600;}
+  .ad-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:8px;border-left:3px solid var(--teal-light);}
+  .ad-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px;}
+  .ad-detail{font-size:11px;color:var(--text-dim);}
+  .ad-price{color:var(--teal);font-weight:600;}
+  .empty-st{font-size:12px;color:var(--text-dim);padding:8px 0;font-style:italic;}
+
+  /* run history */
+  .history-item{padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;}
+  .history-item:last-child{border-bottom:none;}
+  .history-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;}
+  .history-time{font-family:'DM Mono',monospace;font-size:11px;color:var(--text-dim);}
+  .history-detail{font-size:11px;color:var(--text-dim);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-area">
+    <div class="logo-icon">🕌</div>
+    <div class="logo-text">
+      <h1>XpatsInKuwait</h1>
+      <p>Content Command Center</p>
+    </div>
+    <span class="arabic-tag">مركز المحتوى</span>
+  </div>
+  <div class="header-right">
+    <div class="nav-tabs">
+      <span class="nav-tab active">⚙ Pipeline</span>
+      <a class="nav-tab" href="analytics.html">📊 Analytics</a>
+    </div>
+    <div class="live-pill"><div class="live-dot"></div><span id="pill-txt">Pipeline Ready</span></div>
+    <div id="clock">—</div>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- ── LEFT ── -->
+  <aside class="sidebar-left">
+
+    <div>
+      <div class="section-head">⚙ Configuration</div>
+      <div class="config-field"><label>WordPress URL</label><input id="wp-url" placeholder="https://xpatsinkuwait.com"/></div>
+      <div class="config-field"><label>WP Username</label><input id="wp-user" placeholder="admin"/></div>
+      <div class="config-field"><label>App Password</label><input type="password" id="wp-pass" placeholder="xxxx xxxx xxxx xxxx"/></div>
+      <div class="config-field"><label>Gemini API Key (Images)</label><input type="password" id="gemini-key" placeholder="AIza..."/></div>
+      <div class="config-field"><label>Anthropic API Key (Rewriting)</label><input type="password" id="anthropic-key" placeholder="sk-ant..."/></div>
+      <div class="config-field"><label>Max Ads Per Run</label><input type="number" id="max-ads" placeholder="5" value="5"/></div>
+      <button class="save-btn" onclick="saveConfig()">💾 Save Configuration</button>
+      <div class="save-confirm" id="save-confirm"></div>
+    </div>
+
+    <div>
+      <div class="section-head">📊 Today's Run</div>
+      <div class="stat-row"><span class="stat-label">Articles Posted</span><span class="stat-val green" id="s-articles">0</span></div>
+      <div class="stat-row"><span class="stat-label">Ads Published</span><span class="stat-val green" id="s-ads">0</span></div>
+      <div class="stat-row"><span class="stat-label">Skipped (dupes)</span><span class="stat-val" id="s-dupes">0</span></div>
+      <div class="stat-row"><span class="stat-label">API Calls</span><span class="stat-val amber" id="s-api">0</span></div>
+      <div class="stat-row"><span class="stat-label">Images Generated</span><span class="stat-val" id="s-imgs">0</span></div>
+      <div class="stat-row"><span class="stat-label">Last Run</span><span class="stat-val" style="font-size:12px" id="s-time">—</span></div>
+    </div>
+
+    <div>
+      <div class="section-head">📈 All-Time Totals</div>
+      <div class="cum-grid">
+        <div class="cum-card"><div class="cum-val" id="c-articles">0</div><div class="cum-lbl">Articles</div></div>
+        <div class="cum-card"><div class="cum-val teal" id="c-ads">0</div><div class="cum-lbl">Ads</div></div>
+        <div class="cum-card"><div class="cum-val amber" id="c-runs">0</div><div class="cum-lbl">Runs</div></div>
+        <div class="cum-card"><div class="cum-val" id="c-api">0</div><div class="cum-lbl">API Calls</div></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-head">🕙 Schedule · Kuwait (UTC+3)</div>
+      <div class="sched-row"><span>11:00 PM — Full Pipeline</span><span class="badge badge-active">Active</span></div>
+      <div class="sched-row"><span>Next run</span><span class="badge badge-pending" id="next-run">—</span></div>
+      <div class="info-box">
+        <strong>🪟 Windows Task Scheduler</strong>
+        Run once to install the daily 11 PM task:<br><br>
+        <code>python scheduler_windows.py --install</code><br><br>
+        Logs → <code>logs\task_scheduler.log</code><br>
+        Status → <code>python scheduler_windows.py --status</code>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ── CENTER ── -->
+  <main class="center-panel">
+
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+      <div>
+        <div class="panel-title">Daily Pipeline</div>
+        <div class="panel-sub">Kuwait + GCC Content · Full mode · 11:00 PM KWT daily</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;align-items:flex-end">
+        <div class="mode-toggle">
+          <button class="mode-btn active" onclick="setMode('full')" id="mode-full">Full</button>
+          <button class="mode-btn" onclick="setMode('news')" id="mode-news">News Only</button>
+          <button class="mode-btn" onclick="setMode('ads')"  id="mode-ads">Ads Only</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer;user-select:none;margin-right:8px;color:var(--text-mid)">
+            <input type="checkbox" id="sel-mode-chk" onchange="toggleSelectionMode()">
+            Selection Mode
+          </label>
+          <button class="btn btn-outline" onclick="toggleDry()" id="dry-btn" title="Click to enable simulation mode (safe)">☁ Dry Run</button>
+          <button class="btn btn-primary" onclick="runPipeline()" id="run-btn">▶ Run Now</button>
+          <button class="btn btn-danger"  onclick="stopPipeline()" id="stop-btn" disabled>■ Stop</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="candidates-container" style="display:none;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;box-shadow:var(--shadow-sm);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;border-bottom:1px solid var(--border);padding-bottom:10px;">
+        <div>
+            <h3 class="panel-title" style="font-size:16px;margin-bottom:4px">Select Items to Post</h3>
+            <div class="panel-sub">Check the items you want to process and post to WordPress</div>
+        </div>
+        <div style="display:flex;gap:8px">
+            <button class="btn btn-outline" onclick="selectAll(true)" style="padding:4px 10px;font-size:11px">Select All</button>
+            <button class="btn btn-outline" onclick="selectAll(false)" style="padding:4px 10px;font-size:11px">Clear</button>
+        </div>
+      </div>
+      
+      <div id="candidates-list" style="max-height:400px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:5px;">
+        <!-- Candidates injected here -->
+      </div>
+      
+      <div style="margin-top:15px;display:flex;justify-content:flex-end;gap:10px;border-top:1px solid var(--border);padding-top:15px;">
+          <button class="btn btn-outline" onclick="cancelSelection()">Cancel</button>
+          <button class="btn btn-primary" onclick="submitSelection()" id="post-sel-btn">Post Selected Items</button>
+      </div>
+    </div>
+
+    <div class="dry-banner" id="dry-banner">⚠ Dry Run Mode — Pipeline will simulate but nothing will be posted to WordPress</div>
+
+    <div class="progress-wrap">
+      <div class="progress-meta"><strong id="prog-lbl">Ready to run</strong><span id="prog-pct">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
+    </div>
+
+    <div class="steps-card"><div class="steps-grid" id="steps-grid"></div></div>
+
+    <div class="terminal">
+      <div class="term-bar">
+        <div class="tdot tdot-r"></div><div class="tdot tdot-y"></div><div class="tdot tdot-g"></div>
+        <span class="term-label">pipeline.log — scheduled 23:00 Kuwait time (UTC+3)</span>
+      </div>
+      <div class="term-body" id="term-body">
+        <div class="log log-info">
+          <span class="log-t">—</span>
+          <span class="log-lv">   INFO</span>
+          <span class="log-msg">XpatsInKuwait v2.1 ready. Scheduled: 23:00 KWT via Windows Task Scheduler.<span class="cursor"></span></span>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ── RIGHT ── -->
+  <aside class="sidebar-right">
+    <div>
+      <div class="section-head">📰 News Preview</div>
+      <div id="news-panel"><div class="empty-st">Articles appear here after a run.</div></div>
+    </div>
+    <div>
+      <div class="section-head">📋 Ads Preview</div>
+      <div id="ads-panel"><div class="empty-st">Classified ads appear here after a run.</div></div>
+    </div>
+    <div>
+      <div class="section-head">🕐 Run History</div>
+      <div id="history-panel"><div class="empty-st">No runs recorded yet.</div></div>
+    </div>
+  </aside>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// SHARED STATE KEY — analytics.html reads this
+// ═══════════════════════════════════════════════
+const STORE_KEY = 'xik_data';
+
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || defaultStore(); }
+  catch(e) { return defaultStore(); }
+}
+function saveStore(d) {
+  localStorage.setItem(STORE_KEY, JSON.stringify(d));
+}
+function defaultStore() {
+  return {
+    totals: { articles:0, ads:0, runs:0, apiCalls:0, images:0, dupes:0 },
+    history: [],   // last 20 runs: {ts, mode, dry, articles, ads, api, imgs, dupes}
+    daily: {},     // "YYYY-MM-DD" → {articles, ads, apiCalls, images, runs}
+    lastRun: null  // ISO string
+  };
+}
+
+// ── Clock & next-run ──────────────────────────
+function kwTime(){return new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kuwait'}));}
+function pad(n){return String(n).padStart(2,'0');}
+function tick(){
+  const k=kwTime();
+  document.getElementById('clock').textContent=`${pad(k.getHours())}:${pad(k.getMinutes())}:${pad(k.getSeconds())} KWT`;
+}
+setInterval(tick,1000);tick();
+
+function nextRun(){
+  const kw=kwTime(),t=new Date(kw);t.setHours(23,0,0,0);
+  if(kw>=t)t.setDate(t.getDate()+1);
+  const d=t-kw,h=Math.floor(d/3600000),m=Math.floor((d%3600000)/60000);
+  document.getElementById('next-run').textContent=`in ${h}h ${m}m`;
+}
+setInterval(nextRun,60000);nextRun();
+
+// ── Config persistence ─────────────────────────
+async function saveConfig(){
+  const cfg={
+    wordpress: {
+      url: document.getElementById('wp-url').value,
+      username: document.getElementById('wp-user').value,
+      app_password: document.getElementById('wp-pass').value
+    },
+    gemini: {
+      api_key: document.getElementById('gemini-key').value
+    },
+    anthropic: {
+      api_key: document.getElementById('anthropic-key').value
+    },
+    pipeline: {
+      max_ads_per_run: parseInt(document.getElementById('max-ads').value) || 5
+    }
+  };
+  
+  try {
+    const res = await fetch('/api/config', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(cfg)
+    });
+    
+    if (res.ok) {
+      const c=document.getElementById('save-confirm');
+      c.textContent='✓ Saved';
+      setTimeout(()=>c.textContent='',2000);
+    } else {
+      alert('Failed to save config');
+    }
+  } catch(e) {
+    console.error(e);
+    alert('Error saving config');
+  }
+}
+
+async function loadConfig(){
+  try{
+    const res = await fetch('/api/config');
+    if (res.ok) {
+      const c = await res.json();
+      if(c.wordpress) {
+        if(c.wordpress.url) document.getElementById('wp-url').value=c.wordpress.url;
+        if(c.wordpress.username) document.getElementById('wp-user').value=c.wordpress.username;
+        if(c.wordpress.app_password) document.getElementById('wp-pass').value=c.wordpress.app_password;
+      }
+      if(c.gemini && c.gemini.api_key) document.getElementById('gemini-key').value=c.gemini.api_key;
+      if(c.anthropic && c.anthropic.api_key) document.getElementById('anthropic-key').value=c.anthropic.api_key;
+      if(c.pipeline && c.pipeline.max_ads_per_run) document.getElementById('max-ads').value=c.pipeline.max_ads_per_run;
+    }
+  }catch(e){
+    console.error(e);
+  }
+}
+loadConfig();
+
+// ── Cumulative stats display ───────────────────
+function refreshCumulative(){
+  const d=loadStore();
+  document.getElementById('c-articles').textContent=d.totals.articles;
+  document.getElementById('c-ads').textContent=d.totals.ads;
+  document.getElementById('c-runs').textContent=d.totals.runs;
+  document.getElementById('c-api').textContent=d.totals.apiCalls;
+  renderHistory(d.history);
+}
+refreshCumulative();
+
+function renderHistory(hist){
+  if(!hist||!hist.length){
+    document.getElementById('history-panel').innerHTML='<div class="empty-st">No runs recorded yet.</div>';
+    return;
+  }
+  document.getElementById('history-panel').innerHTML=[...hist].reverse().slice(0,8).map(r=>{
+    const dt=new Date(r.ts);
+    const kw=new Date(dt.toLocaleString('en-US',{timeZone:'Asia/Kuwait'}));
+    const label=`${pad(kw.getHours())}:${pad(kw.getMinutes())} KWT`;
+    const dateLabel=`${kw.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}`;
+    const modeLabel=r.mode.toUpperCase()+(r.dry?' [DRY]':'');
+    return `<div class="history-item">
+      <div class="history-top">
+        <span style="font-weight:600;color:var(--text)">${modeLabel}</span>
+        <span class="history-time">${dateLabel} · ${label}</span>
+      </div>
+      <div class="history-detail">
+        ${r.dry?'<span style="color:var(--amber)">Dry run — nothing posted</span>'
+          :`📰 ${r.articles} articles · 📋 ${r.ads} ads · 🖼 ${r.imgs} imgs · 🔁 ${r.api} API calls`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Pipeline state ─────────────────────────────
+let mode='full',dry=false,running=false,aborted=false;
+let stats={articles:0,ads:0,dupes:0,api:0,imgs:0};
+
+const STEPS={
+  full:[
+    {i:'🔍',l:'Search\nKuwait'},{i:'🌍',l:'Search\nGCC'},{i:'⭐',l:'Score &\nSelect'},
+    {i:'✍️',l:'Rewrite\nContent'},{i:'🖼️',l:'Generate\nImages'},{i:'📰',l:'Post\nNews'},
+    {i:'🛒',l:'Scrape\nAds'},{i:'♻️',l:'Rewrite\nAds'},{i:'📋',l:'Post\nAds'}
+  ],
+  news:[
+    {i:'🔍',l:'Search\nKuwait'},{i:'🌍',l:'Search\nGCC'},{i:'⭐',l:'Score &\nSelect'},
+    {i:'✍️',l:'Rewrite\nContent'},{i:'🖼️',l:'Generate\nImages'},{i:'📰',l:'Post\nNews'}
+  ],
+  ads:[
+    {i:'🛒',l:'Scrape\nAds'},{i:'🔎',l:'Fetch\nDetails'},{i:'♻️',l:'Rewrite\nAds'},{i:'📋',l:'Post\nAds'}
+  ],
+};
+
+function renderSteps(){
+  document.getElementById('steps-grid').innerHTML=STEPS[mode].map((s,i)=>`
+    <div class="step" id="st-${i}">
+      <div class="step-node">${s.i}<div class="step-tick">✓</div></div>
+      <div class="step-lbl">${s.l}</div>
+    </div>`).join('');
+}
+renderSteps();
+
+function ss(i,state){const e=document.getElementById('st-'+i);if(e)e.className='step '+state;}
+
+function setMode(m){
+  if(running)return;mode=m;
+  ['full','news','ads'].forEach(k=>document.getElementById('mode-'+k).classList.toggle('active',k===m));
+  renderSteps();setProgress(0,'Ready to run');
+}
+
+function toggleDry(){
+  dry=!dry;
+  const btn = document.getElementById('dry-btn');
+  btn.classList.toggle('dry-on',dry);
+  // Update button text to be more explicit
+  if(dry) {
+    btn.innerHTML = '🔥 Go Live';
+    btn.title = "Click to disable Dry Run and post to real site";
+  } else {
+    btn.innerHTML = '☁ Dry Run';
+    btn.title = "Click to enable simulation mode (safe)";
+  }
+  document.getElementById('dry-banner').classList.toggle('show',dry);
+}
+
+function setProgress(p,l){
+  document.getElementById('prog-fill').style.width=p+'%';
+  document.getElementById('prog-pct').textContent=Math.round(p)+'%';
+  document.getElementById('prog-lbl').textContent=l;
+}
+
+function refreshStats(){
+  ['articles','ads','dupes','api','imgs'].forEach(k=>document.getElementById('s-'+k).textContent=stats[k]);
+}
+
+function log(msg,lvl='info'){
+  const tb=document.getElementById('term-body');
+  tb.querySelectorAll('.cursor').forEach(e=>e.remove());
+  const kw=kwTime(),p2=n=>String(n).padStart(2,'0');
+  const t=`${p2(kw.getHours())}:${p2(kw.getMinutes())}:${p2(kw.getSeconds())}`;
+  const lv=lvl.toUpperCase().padStart(7);
+  const d=document.createElement('div');
+  d.className=`log log-${lvl}`;
+  d.innerHTML=`<span class="log-t">${t}</span><span class="log-lv">${lv}</span><span class="log-msg">${msg}</span>`;
+  tb.appendChild(d);tb.scrollTop=tb.scrollHeight;
+}
+function clearLog(){document.getElementById('term-body').innerHTML='';}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+// ── Run pipeline ───────────────────────────────
+let pollInterval = null;
+let lastLogIndex = 0;
+let selectionMode = false;
+let currentStage = 'full';
+let candidatesData = null;
+
+function toggleSelectionMode() {
+  const chk = document.getElementById('sel-mode-chk');
+  selectionMode = chk.checked;
+  const btn = document.getElementById('run-btn');
+  
+  if (selectionMode) {
+    btn.innerHTML = '🔎 Fetch Candidates';
+    btn.className = 'btn btn-outline';
+  } else {
+    btn.innerHTML = '▶ Run Now';
+    btn.className = 'btn btn-primary';
+    document.getElementById('candidates-container').style.display = 'none';
+  }
+}
+
+async function runPipeline(){
+  if(running) return;
+  
+  const modeVal = mode;
+  const dryVal = dry;
+  const stageVal = selectionMode ? 'scrape' : 'full';
+  currentStage = stageVal;
+  
+  try {
+    const res = await fetch('/api/run', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ mode: modeVal, dry_run: dryVal, stage: stageVal })
+    });
+    
+    if(!res.ok) {
+      const err = await res.json();
+      alert('Error starting pipeline: ' + err.error);
+      return;
+    }
+    
+    running = true;
+    aborted = false;
+    document.getElementById('run-btn').disabled=true;
+    document.getElementById('stop-btn').disabled=false;
+    document.getElementById('dry-btn').disabled=true;
+    ['full','news','ads'].forEach(k=>document.getElementById('mode-'+k).disabled=true);
+    document.getElementById('pill-txt').textContent=selectionMode ? 'Fetching Candidates…' : 'Running…';
+    clearLog();
+    renderSteps(); // Reset steps visual
+    
+    lastLogIndex = 0;
+    pollInterval = setInterval(pollStatus, 1000);
+    
+  } catch(e) {
+    console.error(e);
+    alert('Error connecting to server');
+  }
+}
+
+async function stopPipeline(){
+  try {
+    await fetch('/api/stop', {method: 'POST'});
+    aborted = true;
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+async function pollStatus() {
+  try {
+    const res = await fetch('/api/status');
+    const data = await res.json();
+    
+    // Update progress
+    setProgress(data.progress, data.progress_label);
+    
+    // Update logs
+    if (data.logs && data.logs.length > lastLogIndex) {
+      for (let i = lastLogIndex; i < data.logs.length; i++) {
+        const l = data.logs[i];
+        let lvl = 'info';
+        if (l.level === 'WARNING') lvl = 'warn';
+        if (l.level === 'ERROR') lvl = 'error';
+        if (l.level === 'SUCCESS') lvl = 'success';
+        
+        log(l.message, lvl);
+        
+        // Basic step updating based on logs
+        // This is a rough mapping since we removed the explicit step handlers
+        if (l.message.includes('STEP 1')) ss(0, 'active');
+        if (l.message.includes('STEP 2')) { ss(0, 'done'); ss(1, 'active'); }
+        if (l.message.includes('STEP 3')) { ss(1, 'done'); ss(2, 'active'); }
+        if (l.message.includes('STEP 4')) { ss(2, 'done'); ss(3, 'active'); }
+        if (l.message.includes('STEP 5')) { ss(3, 'done'); ss(4, 'active'); }
+        // For full pipeline, steps continue...
+        if (mode === 'full') {
+            if (l.message.includes('STEP 6')) { ss(4, 'done'); ss(5, 'done'); ss(6, 'active'); } // Assuming images/post news done
+            if (l.message.includes('STEP 7')) { ss(6, 'done'); ss(7, 'active'); }
+            if (l.message.includes('STEP 8')) { ss(7, 'done'); ss(8, 'active'); }
+            if (l.message.includes('STEP 9')) { ss(8, 'done'); ss(9, 'active'); }
+        }
+      }
+      lastLogIndex = data.logs.length;
+    }
+    
+    // Check if finished
+    if (data.status === 'idle') {
+      clearInterval(pollInterval);
+      running = false;
+      document.getElementById('run-btn').disabled=false;
+      document.getElementById('stop-btn').disabled=true;
+      document.getElementById('dry-btn').disabled=false;
+      ['full','news','ads'].forEach(k=>document.getElementById('mode-'+k).disabled=false);
+      document.getElementById('pill-txt').textContent='Pipeline Ready';
+      
+      // Mark all steps done if 100%
+      if (data.progress === 100) {
+          // crude way to mark all done
+          for(let i=0; i<10; i++) ss(i, 'done');
+          
+          if (currentStage === 'scrape') {
+              loadCandidates();
+          } else {
+              refreshCumulative(); 
+              loadResults();
+          }
+      }
+    }
+    
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+// ── Selection Logic ────────────────────────────
+function loadCandidates() {
+    fetch('/api/results')
+    .then(r => r.json())
+    .then(data => {
+        candidatesData = data;
+        renderCandidates(data);
+        const container = document.getElementById('candidates-container');
+        container.style.display = 'block';
+        container.scrollIntoView({behavior: 'smooth'});
+    });
+}
+
+function renderCandidates(data) {
+    const list = document.getElementById('candidates-list');
+    list.innerHTML = '';
+    
+    // Articles
+    if (data.articles && data.articles.length) {
+        const header = document.createElement('div');
+        header.className = 'section-head';
+        header.innerText = 'News Articles';
+        list.appendChild(header);
+        
+        data.articles.forEach((a, i) => {
+            const el = document.createElement('div');
+            el.className = 'article-card';
+            el.style.display = 'flex';
+            el.style.gap = '10px';
+            el.style.alignItems = 'start';
+            
+            // Determine if checked by default (not duplicate)
+            const checked = !a.is_duplicate;
+            const dupeLabel = a.is_duplicate ? '<span style="color:var(--amber);font-size:10px;font-weight:700;margin-left:6px">[DUPLICATE]</span>' : '';
+            
+            el.innerHTML = `
+                <input type="checkbox" class="cand-check" data-type="article" data-idx="${i}" ${checked ? 'checked' : ''} style="margin-top:4px">
+                <div style="flex:1">
+                    <div class="card-cat">${a.source || 'News'} ${dupeLabel}</div>
+                    <div class="card-title">${a.title}</div>
+                    <div class="card-meta"><span>${a.url}</span><span class="card-score">Score ${a.score || 0}</span></div>
+                </div>
+            `;
+            list.appendChild(el);
+        });
+    }
+    
+    // Ads
+    if (data.ads && data.ads.length) {
+        const header = document.createElement('div');
+        header.className = 'section-head';
+        header.innerText = 'Classified Ads';
+        header.style.marginTop = '15px';
+        list.appendChild(header);
+        
+        data.ads.forEach((a, i) => {
+            const el = document.createElement('div');
+            el.className = 'ad-card';
+            el.style.display = 'flex';
+            el.style.gap = '10px';
+            el.style.alignItems = 'start';
+             
+            el.innerHTML = `
+                <input type="checkbox" class="cand-check" data-type="ad" data-idx="${i}" checked style="margin-top:4px">
+                <div style="flex:1">
+                    <div class="card-cat">${a.category || 'Ad'}</div>
+                    <div class="card-title">${a.title}</div>
+                    <div class="card-meta"><span>${a.price || ''}</span></div>
+                </div>
+            `;
+            list.appendChild(el);
+        });
+    }
+    
+    if ((!data.articles || !data.articles.length) && (!data.ads || !data.ads.length)) {
+        list.innerHTML = '<div class="empty-st">No items found.</div>';
+    }
+}
+
+function selectAll(check) {
+    document.querySelectorAll('.cand-check').forEach(c => c.checked = check);
+}
+
+function cancelSelection() {
+    document.getElementById('candidates-container').style.display = 'none';
+}
+
+async function submitSelection() {
+    // Gather selected
+    const selectedArticles = [];
+    const selectedAds = [];
+    
+    if (!candidatesData) return;
+
+    document.querySelectorAll('.cand-check:checked').forEach(c => {
+        const idx = parseInt(c.getAttribute('data-idx'));
+        if (c.getAttribute('data-type') === 'article') {
+            selectedArticles.push(candidatesData.articles[idx]);
+        } else {
+            selectedAds.push(candidatesData.ads[idx]);
+        }
+    });
+    
+    if (selectedArticles.length === 0 && selectedAds.length === 0) {
+        alert("Please select at least one item.");
+        return;
+    }
+    
+    // Run process stage
+    currentStage = 'process';
+    
+    if(running) return;
+    
+    try {
+        const res = await fetch('/api/run', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                mode: mode, 
+                dry_run: dry, 
+                stage: 'process',
+                candidates: {
+                    articles: selectedArticles,
+                    ads: selectedAds
+                }
+            })
+        });
+        
+        if(!res.ok) {
+            const err = await res.json();
+            alert('Error starting pipeline: ' + err.error);
+            return;
+        }
+        
+        running = true;
+        aborted = false;
+        
+        document.getElementById('run-btn').disabled=true;
+        document.getElementById('stop-btn').disabled=false;
+        document.getElementById('dry-btn').disabled=true;
+        ['full','news','ads'].forEach(k=>document.getElementById('mode-'+k).disabled=true);
+        document.getElementById('pill-txt').textContent='Processing Selection…';
+        clearLog();
+        renderSteps();
+        
+        // Hide selection container
+        document.getElementById('candidates-container').style.display = 'none';
+        
+        lastLogIndex = 0;
+        pollInterval = setInterval(pollStatus, 1000);
+        
+    } catch(e) {
+        console.error(e);
+        alert('Error connecting to server');
+    }
+}
+
+
+
+// ── Preview cards ──────────────────────────────
+let ARTS=[];
+let ADS=[];
+
+async function loadResults() {
+  try {
+    const res = await fetch('/api/results');
+    const data = await res.json();
+    if (data.articles) ARTS = data.articles;
+    if (data.ads) ADS = data.ads;
+    
+    // Update Today's Run stats
+    if (data.stats) {
+      stats = {
+        articles: data.stats.articles_posted || 0,
+        ads: data.stats.ads_posted || 0,
+        dupes: data.stats.articles_skipped || 0,
+        api: data.stats.api_calls || 0,
+        imgs: data.stats.images || 0
+      };
+      refreshStats();
+      if(data.timestamp) {
+        const dt = new Date(data.timestamp);
+        document.getElementById('s-time').textContent = dt.toLocaleTimeString('en-US');
+      }
+    }
+    
+    renderNews();
+    renderAds();
+    updateAnalytics(data);
+  } catch(e) { console.error(e); }
+}
+
+function updateAnalytics(data) {
+  if (!data.timestamp || !data.stats) return;
+  const store = loadStore();
+  
+  // Prevent double counting the same run
+  if (store.lastRun === data.timestamp) return;
+  
+  const s = data.stats;
+  store.totals.articles += (s.articles_posted || 0);
+  store.totals.ads += (s.ads_posted || 0);
+  store.totals.runs += 1;
+  store.totals.apiCalls += (s.api_calls || 0);
+  store.totals.images += (s.images || 0);
+  store.totals.dupes += (s.articles_skipped || 0);
+  
+  store.history.push({
+    ts: data.timestamp,
+    mode: data.mode || 'full',
+    dry: data.dry_run !== undefined ? data.dry_run : (s.articles_posted===0 && s.ads_posted===0),
+    articles: s.articles_posted || 0,
+    ads: s.ads_posted || 0,
+    api: s.api_calls || 0,
+    imgs: s.images || 0,
+    dupes: s.articles_skipped || 0
+  });
+  
+  if (store.history.length > 20) store.history.shift();
+  store.lastRun = data.timestamp;
+  saveStore(store);
+  refreshCumulative();
+}
+
+function renderNews(){
+  if(!ARTS || !ARTS.length) {
+    document.getElementById('news-panel').innerHTML='<div class="empty-st">Articles appear here after a run.</div>';
+    return;
+  }
+  document.getElementById('news-panel').innerHTML=ARTS.map(a=>`
+    <div class="article-card">
+      <div class="card-cat">${a.source || 'News'}</div>
+      <div class="card-title">${a.rewritten_title || a.title}</div>
+      <div class="card-meta"><span>${a.source || ''}</span><span class="card-score">Score ${a.score || 0}</span></div>
+    </div>`).join('');
+}
+function renderAds(){
+  if(!ADS || !ADS.length) {
+    document.getElementById('ads-panel').innerHTML='<div class="empty-st">Classified ads appear here after a run.</div>';
+    return;
+  }
+  document.getElementById('ads-panel').innerHTML=ADS.map(a=>`
+    <div class="article-card">
+      <div class="card-cat">${a.category || 'Ad'}</div>
+      <div class="card-title">${a.rewritten_title || a.title}</div>
+      <div class="card-meta"><span>${a.price || ''}</span><span>${a.phone || ''}</span></div>
+    </div>`).join('');
+}
+loadResults();
+</script>
+</body>
+</html>
