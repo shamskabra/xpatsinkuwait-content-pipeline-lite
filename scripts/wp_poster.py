@@ -65,7 +65,7 @@ class WordPressClient:
         logger.warning(f"Could not create category '{name}', using uncategorized")
         return 1  # WordPress default uncategorized ID
 
-    def get_recent_post_titles(self, count: int = 50) -> list[str]:
+    def get_recent_post_titles(self, count: int = 100) -> list[str]:
         """Get titles of recent posts for duplicate detection."""
         try:
             resp = self.session.get(
@@ -78,6 +78,18 @@ class WordPressClient:
         except Exception as e:
             logger.warning(f"Could not fetch recent posts: {e}")
         return []
+
+    def has_yoast_seo(self) -> bool:
+        """Check if Yoast SEO plugin is active on the WordPress site."""
+        try:
+            resp = self.session.get(f"{self.base_url}/wp-json/yoast/v1/", timeout=10)
+            if resp.status_code == 200:
+                logger.info("Yoast SEO detected on WordPress site")
+                return True
+        except Exception:
+            pass
+        logger.info("Yoast SEO not detected — SEO meta fields will be skipped")
+        return False
 
     def is_duplicate(self, title: str, existing_titles: list[str], threshold: float = 0.85) -> bool:
         """Check if a title is similar to any existing post title."""
@@ -111,6 +123,9 @@ class WordPressClient:
         if source and source_url:
             html_content += f'<p><em>Source: <a href="{source_url}" target="_blank" rel="noopener">{source}</a></em></p>'
 
+        meta_description = article.get("meta_description", "")
+        focus_keyphrase = article.get("focus_keyphrase", "")
+
         payload = {
             "title": title,
             "content": html_content,
@@ -118,8 +133,20 @@ class WordPressClient:
             "categories": [category_id],
         }
 
+        if meta_description:
+            payload["excerpt"] = meta_description
+            payload["meta"] = {
+                "_yoast_wpseo_metadesc": meta_description,
+            }
+            if focus_keyphrase:
+                payload.setdefault("meta", {})["_yoast_wpseo_focuskw"] = focus_keyphrase
+
         if dry_run:
             logger.info(f"  [DRY RUN] Would post article: '{title}' → category ID {category_id}")
+            if meta_description:
+                logger.info(f"  [DRY RUN]   META: {meta_description[:80]}...")
+            if focus_keyphrase:
+                logger.info(f"  [DRY RUN]   KEYPHRASE: {focus_keyphrase}")
             return {"success": True, "post_id": 0, "url": "", "dry_run": True}
 
         try:
@@ -165,12 +192,23 @@ class WordPressClient:
 
         html_content = "\n".join(content_parts)
 
+        meta_description = ad.get("meta_description", "")
+        focus_keyphrase = ad.get("focus_keyphrase", "")
+
         payload = {
             "title": title,
             "content": html_content,
             "status": "publish",
             "categories": [category_id],
         }
+
+        if meta_description:
+            payload["excerpt"] = meta_description
+            payload["meta"] = {
+                "_yoast_wpseo_metadesc": meta_description,
+            }
+            if focus_keyphrase:
+                payload.setdefault("meta", {})["_yoast_wpseo_focuskw"] = focus_keyphrase
 
         if dry_run:
             logger.info(f"  [DRY RUN] Would post ad: '{title}'")

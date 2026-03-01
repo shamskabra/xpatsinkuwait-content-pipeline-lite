@@ -71,11 +71,10 @@ def run_pipeline_thread(mode, dry_run, stage="full", candidates=None):
             if line:
                 PIPELINE_LOGS.append({"timestamp": time.strftime("%H:%M:%S"), "level": "INFO", "message": line})
                 # Simple heuristic for progress based on log messages
-                if "STEP 1" in line: PIPELINE_PROGRESS = 10; PIPELINE_PROGRESS_LABEL = "Scraping Kuwait news..."
-                elif "STEP 2" in line: PIPELINE_PROGRESS = 30; PIPELINE_PROGRESS_LABEL = "Scraping GCC news..."
-                elif "STEP 3" in line: PIPELINE_PROGRESS = 45; PIPELINE_PROGRESS_LABEL = "Scoring & Selecting..."
-                elif "STEP 4" in line: PIPELINE_PROGRESS = 60; PIPELINE_PROGRESS_LABEL = "Rewriting articles..."
-                elif "STEP 5" in line: PIPELINE_PROGRESS = 75; PIPELINE_PROGRESS_LABEL = "Posting to WordPress..."
+                if "STEP 1" in line: PIPELINE_PROGRESS = 15; PIPELINE_PROGRESS_LABEL = "Scanning Kuwait Times..."
+                elif "STEP 3" in line: PIPELINE_PROGRESS = 40; PIPELINE_PROGRESS_LABEL = "Scoring & Selecting..."
+                elif "STEP 4" in line: PIPELINE_PROGRESS = 55; PIPELINE_PROGRESS_LABEL = "Rewriting articles..."
+                elif "STEP 5" in line: PIPELINE_PROGRESS = 70; PIPELINE_PROGRESS_LABEL = "Posting to WordPress..."
                 elif "STEP 6" in line: PIPELINE_PROGRESS = 80; PIPELINE_PROGRESS_LABEL = "Scraping Ads..."
                 elif "STEP 7" in line: PIPELINE_PROGRESS = 85; PIPELINE_PROGRESS_LABEL = "Fetching Ad Details..."
                 elif "STEP 8" in line: PIPELINE_PROGRESS = 90; PIPELINE_PROGRESS_LABEL = "Rewriting Ads..."

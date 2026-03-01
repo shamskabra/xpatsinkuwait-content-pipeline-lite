@@ -29,6 +29,25 @@ NEWS_PROMPT = """You are a content writer for xpatsinkuwait.com, a site for Engl
 Always end with a "What This Means for Expats" paragraph. 300-500 words. 
 Output only the article body — no headline, no markdown, no preamble."""
 
+def parse_seo_fields(text: str):
+    """Parse HEADLINE:, META:, and KEYPHRASE: lines from AI response."""
+    headline = ""
+    meta = ""
+    keyphrase = ""
+    content_lines = []
+    for line in text.splitlines():
+        if line.strip().startswith("HEADLINE:"):
+            headline = line.split("HEADLINE:", 1)[1].strip().strip('"').strip("'")
+        elif line.strip().startswith("META:"):
+            meta = line.split("META:", 1)[1].strip().strip('"').strip("'")
+        elif line.strip().startswith("KEYPHRASE:"):
+            keyphrase = line.split("KEYPHRASE:", 1)[1].strip().strip('"').strip("'")
+        else:
+            content_lines.append(line)
+    content = "\n".join(content_lines).strip()
+    return content, headline, meta, keyphrase
+
+
 def rewrite_article(client, article: dict, retries: int = 3) -> dict:
     title = article["title"]
     summary = article.get("summary", "")
@@ -39,23 +58,33 @@ Headline: {title}
 Source: {source}
 Summary: {summary}
 
-Write 300-500 words. End with "What This Means for Expats" paragraph."""
+Write 300-500 words. End with "What This Means for Expats" paragraph.
+
+After the article body, provide these on separate lines:
+HEADLINE: [SEO headline, max 12 words]
+META: [meta description, 150-160 characters, summarizing the article for search engines]
+KEYPHRASE: [focus keyphrase, 2-4 words]"""
 
     logger.info(f"Rewriting: {title[:65]}...")
     for attempt in range(retries):
         try:
             resp = client.models.generate_content(model=MODEL, contents=prompt)
-            content = resp.text.strip()
-            time.sleep(2)
-            title_resp = client.models.generate_content(
-                model=MODEL,
-                contents=f"Write a clear SEO headline for this Kuwait expat article. "
-                         f"Original: '{title}'. Reply with ONLY the headline, no quotes, max 12 words."
-            )
-            wp_title = title_resp.text.strip().strip('"').strip("'")
+            text = resp.text.strip()
+            content, wp_title, meta_desc, keyphrase = parse_seo_fields(text)
+            if not wp_title:
+                # Fallback: separate API call for headline
+                time.sleep(2)
+                title_resp = client.models.generate_content(
+                    model=MODEL,
+                    contents=f"Write a clear SEO headline for this Kuwait expat article. "
+                             f"Original: '{title}'. Reply with ONLY the headline, no quotes, max 12 words."
+                )
+                wp_title = title_resp.text.strip().strip('"').strip("'")
             logger.info(f"  → {len(content.split())} words written")
             article["content"] = content
             article["wp_title"] = wp_title
+            article["meta_description"] = meta_desc
+            article["focus_keyphrase"] = keyphrase
             return article
 
         except Exception as e:
@@ -68,10 +97,12 @@ Write 300-500 words. End with "What This Means for Expats" paragraph."""
                 logger.error(f"Failed to rewrite '{title}': {e}")
                 break
 
-    # Fallback if API fails (especially in dry run or quota limit)
+    # Fallback if API fails
     logger.warning(f"Using fallback content for '{title}' due to API failure")
     article["content"] = f"<p><strong>[Note: Rewrite failed due to API limits. Using original summary.]</strong></p><p>{summary}</p>"
     article["wp_title"] = title
+    article["meta_description"] = ""
+    article["focus_keyphrase"] = ""
     return article
 
 
@@ -79,8 +110,7 @@ def rewrite_article_anthropic(client, article: dict, retries: int = 3) -> dict:
     title = article["title"]
     summary = article.get("summary", "")
     source = article.get("source", "")
-    
-    # Combined prompt for efficiency with Claude
+
     prompt = f"""{NEWS_PROMPT}
 
 Headline: {title}
@@ -88,30 +118,31 @@ Source: {source}
 Summary: {summary}
 
 Write 300-500 words. End with "What This Means for Expats" paragraph.
-Also, provide a clear SEO headline on the very last line starting with "HEADLINE: "."""
+
+After the article body, provide these on separate lines:
+HEADLINE: [SEO headline, max 12 words]
+META: [meta description, 150-160 characters, summarizing the article for search engines]
+KEYPHRASE: [focus keyphrase, 2-4 words]"""
 
     logger.info(f"Rewriting (Claude): {title[:65]}...")
     for attempt in range(retries):
         try:
             message = client.messages.create(
                 model=CLAUDE_MODEL,
-                max_tokens=1000,
+                max_tokens=1200,
                 temperature=0.7,
                 messages=[{"role": "user", "content": prompt}]
             )
             text = message.content[0].text.strip()
-            
-            # Extract headline if present
-            content = text
-            wp_title = title
-            lines = text.splitlines()
-            if lines[-1].startswith("HEADLINE:"):
-                wp_title = lines[-1].replace("HEADLINE:", "").strip()
-                content = "\n".join(lines[:-1]).strip()
-            
+            content, wp_title, meta_desc, keyphrase = parse_seo_fields(text)
+            if not wp_title:
+                wp_title = title
+
             logger.info(f"  → {len(content.split())} words written (Claude)")
             article["content"] = content
-            article["wp_title"] = wp_title.strip('"').strip("'")
+            article["wp_title"] = wp_title
+            article["meta_description"] = meta_desc
+            article["focus_keyphrase"] = keyphrase
             return article
 
         except Exception as e:
@@ -128,6 +159,8 @@ Also, provide a clear SEO headline on the very last line starting with "HEADLINE
     logger.warning(f"Using fallback content for '{title}' due to API failure")
     article["content"] = f"<p><strong>[Note: Rewrite failed. Using original summary.]</strong></p><p>{summary}</p>"
     article["wp_title"] = title
+    article["meta_description"] = ""
+    article["focus_keyphrase"] = ""
     return article
 
 
@@ -136,7 +169,9 @@ ADS_PROMPT = """Rewrite this Kuwait classified ad for xpatsinkuwait.com.
 Keep prices EXACTLY as-is. Keep phone numbers EXACTLY as-is. Make copy appealing. 2-3 sentences.
 Reply ONLY in this format:
 TITLE: [max 10 words]
-DESCRIPTION: [2-3 sentences]"""
+DESCRIPTION: [2-3 sentences]
+META: [meta description, 150-160 characters, for search engines]
+KEYPHRASE: [focus keyphrase, 2-4 words]"""
 
 def rewrite_ad(client, ad: dict, retries: int = 3) -> dict:
     title = ad["title"]
@@ -155,17 +190,25 @@ Contact: {ad.get('phone','')}"""
             text = resp.text.strip()
             rewritten_title = title
             rewritten_desc = ad.get("description", "")
+            meta_desc = ""
+            keyphrase = ""
             for line in text.splitlines():
                 if line.startswith("TITLE:"):
                     rewritten_title = line.replace("TITLE:", "").strip()
                 elif line.startswith("DESCRIPTION:"):
                     rewritten_desc = line.replace("DESCRIPTION:", "").strip()
+                elif line.startswith("META:"):
+                    meta_desc = line.replace("META:", "").strip().strip('"').strip("'")
+                elif line.startswith("KEYPHRASE:"):
+                    keyphrase = line.replace("KEYPHRASE:", "").strip().strip('"').strip("'")
             if ad.get("price") and ad["price"] not in rewritten_desc:
                 rewritten_desc += f" Price: {ad['price']}."
             if ad.get("phone") and ad["phone"] not in rewritten_desc:
                 rewritten_desc += f" Contact: {ad['phone']}."
             ad["rewritten_title"] = rewritten_title
             ad["rewritten_description"] = rewritten_desc
+            ad["meta_description"] = meta_desc
+            ad["focus_keyphrase"] = keyphrase
             return ad
 
         except Exception as e:
@@ -180,6 +223,8 @@ Contact: {ad.get('phone','')}"""
 
     ad["rewritten_title"] = title
     ad["rewritten_description"] = ad.get("description", "")
+    ad["meta_description"] = ""
+    ad["focus_keyphrase"] = ""
     return ad
 
 
@@ -198,34 +243,44 @@ Contact: {ad.get('phone','')}"""
         try:
             message = client.messages.create(
                 model=CLAUDE_MODEL,
-                max_tokens=200,
+                max_tokens=300,
                 temperature=0.5,
                 messages=[{"role": "user", "content": prompt}]
             )
             text = message.content[0].text.strip()
-            
+
             rewritten_title = title
             rewritten_desc = ad.get("description", "")
+            meta_desc = ""
+            keyphrase = ""
             for line in text.splitlines():
                 if line.startswith("TITLE:"):
                     rewritten_title = line.replace("TITLE:", "").strip()
                 elif line.startswith("DESCRIPTION:"):
                     rewritten_desc = line.replace("DESCRIPTION:", "").strip()
+                elif line.startswith("META:"):
+                    meta_desc = line.replace("META:", "").strip().strip('"').strip("'")
+                elif line.startswith("KEYPHRASE:"):
+                    keyphrase = line.replace("KEYPHRASE:", "").strip().strip('"').strip("'")
             if ad.get("price") and ad["price"] not in rewritten_desc:
                 rewritten_desc += f" Price: {ad['price']}."
             if ad.get("phone") and ad["phone"] not in rewritten_desc:
                 rewritten_desc += f" Contact: {ad['phone']}."
-            
+
             ad["rewritten_title"] = rewritten_title
             ad["rewritten_description"] = rewritten_desc
+            ad["meta_description"] = meta_desc
+            ad["focus_keyphrase"] = keyphrase
             return ad
-            
+
         except Exception as e:
             logger.error(f"Claude failed to rewrite ad: {e}")
             break
-            
+
     ad["rewritten_title"] = title
     ad["rewritten_description"] = ad.get("description", "")
+    ad["meta_description"] = ""
+    ad["focus_keyphrase"] = ""
     return ad
 
 

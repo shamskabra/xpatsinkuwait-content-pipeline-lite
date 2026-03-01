@@ -8,6 +8,7 @@ import logging
 import random
 import re
 import time
+from difflib import SequenceMatcher
 from typing import Optional
 import requests
 from bs4 import BeautifulSoup
@@ -22,20 +23,11 @@ USER_AGENTS = [
 # Ad sources with their selectors
 AD_SOURCES = [
     {
-        "name": "OpenSooq Kuwait",
-        "url": "https://kuwait.opensooq.com/en/cars",
-        "json_ld": True,
-        "listing_selector": "", # Unused for JSON-LD
-        "title_selector": "",
-        "price_selector": "",
-        "link_selector": "",
-    },
-    {
-        "name": "4Sale Kuwait",
-        "url": "https://www.q84sale.com/en",
-        "listing_selector": "article",
-        "title_selector": "[class*='styles_title']",
-        "price_selector": "[class*='StackedCard_price']",
+        "name": "Indians in Kuwait",
+        "url": "https://www.indiansinkuwait.com/classifieds",
+        "listing_selector": "article, .classified-item, .listing, .ad-item, tr, .row",
+        "title_selector": "a, h2, h3, .title",
+        "price_selector": ".price, .amount",
         "link_selector": "a",
     },
 ]
@@ -318,12 +310,18 @@ def scrape_all_ads(max_per_source: int = 8, max_total: int = 5) -> list[dict]:
         ads = scrape_source(source, max_per_source)
         all_ads.extend(ads)
 
-    # Deduplicate by title similarity
+    # Deduplicate by title similarity (SequenceMatcher at 0.70 threshold)
     unique = []
     seen_titles = []
     for ad in all_ads:
         title_lower = ad["title"].lower()
-        if not any(title_lower in t or t in title_lower for t in seen_titles):
+        is_dupe = False
+        for t in seen_titles:
+            if SequenceMatcher(None, title_lower, t).ratio() >= 0.70:
+                is_dupe = True
+                logger.info(f"  Ad dedup: skipping '{ad['title'][:50]}' (similar to existing)")
+                break
+        if not is_dupe:
             unique.append(ad)
             seen_titles.append(title_lower)
 

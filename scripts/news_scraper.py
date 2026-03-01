@@ -8,6 +8,7 @@ import logging
 import random
 import time
 from datetime import datetime, date
+from difflib import SequenceMatcher
 from typing import Optional
 import requests
 from bs4 import BeautifulSoup
@@ -29,38 +30,9 @@ KUWAIT_SOURCES = [
         "title_selector": "a",
         "summary_selector": "p, .excerpt",
     },
-    {
-        "name": "Arab Times",
-        "url": "https://www.arabtimesonline.com",
-        "article_selector": ".article-title",
-        "title_selector": "a",
-        "summary_selector": "p, .excerpt",
-    },
-    {
-        "name": "Times of Kuwait",
-        "url": "https://timeskuwait.com",
-        "article_selector": "article, .post, h2 a, h3 a",
-        "title_selector": "h1, h2, .entry-title",
-        "summary_selector": "p, .excerpt",
-    },
 ]
 
-GCC_SOURCES = [
-    {
-        "name": "Gulf News",
-        "url": "https://gulfnews.com/uae",
-        "article_selector": "article, .article-item, h2 a, h3 a",
-        "title_selector": "h1, h2, .article-title",
-        "summary_selector": "p, .article-intro",
-    },
-    {
-        "name": "Khaleej Times",
-        "url": "https://www.khaleejtimes.com",
-        "article_selector": "article, .story, h2 a, h3 a",
-        "title_selector": "h1, h2, .headline",
-        "summary_selector": "p, .intro",
-    },
-]
+GCC_SOURCES = []
 
 # Keywords that indicate expat-relevant content
 EXPAT_KEYWORDS = [
@@ -213,10 +185,26 @@ def scrape_gcc_news(max_per_source: int = 6) -> list[dict]:
 
 
 def select_top_articles(articles: list[dict], n: int = 3) -> list[dict]:
-    """Sort by expat relevance score and return top N."""
+    """Sort by expat relevance score, deduplicate between sources, and return top N."""
     sorted_articles = sorted(articles, key=lambda a: a["score"], reverse=True)
-    top = sorted_articles[:n]
-    logger.info(f"Selected top {len(top)} articles by expat relevance score:")
+
+    # Deduplicate between sources (0.75 threshold — looser than WP dedup since pre-rewrite)
+    deduped = []
+    seen_titles = []
+    for a in sorted_articles:
+        title_lower = a["title"].lower()
+        is_dupe = False
+        for t in seen_titles:
+            if SequenceMatcher(None, title_lower, t).ratio() >= 0.75:
+                is_dupe = True
+                logger.info(f"  Cross-source dedup: skipping '{a['title'][:60]}' from {a['source']} (similar to earlier article)")
+                break
+        if not is_dupe:
+            deduped.append(a)
+            seen_titles.append(title_lower)
+
+    top = deduped[:n]
+    logger.info(f"Selected top {len(top)} articles by expat relevance score (after cross-source dedup):")
     for a in top:
         logger.info(f"  [{a['score']:3d}] {a['title'][:70]}  ({a['source']})")
     return top

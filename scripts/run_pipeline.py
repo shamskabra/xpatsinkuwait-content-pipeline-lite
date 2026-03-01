@@ -42,7 +42,7 @@ def cleanup_old_logs():
             f.unlink()
 
 def news_category(article):
-    return "Kuwait News" if article.get("source") in {"Kuwait Times","Arab Times","Times of Kuwait"} else "GCC News"
+    return "Kuwait News"
 
 
 def run_news_pipeline(cfg, wp, dry_run, stage="full", input_candidates=None):
@@ -56,16 +56,14 @@ def run_news_pipeline(cfg, wp, dry_run, stage="full", input_candidates=None):
 
     if stage in ["full", "scrape"]:
         logger.info("\n" + "="*50)
-        logger.info("STEP 1 — Scraping Kuwait news sources")
+        logger.info("STEP 1 — Scraping news sources")
         logger.info("="*50)
-        kuwait = scrape_kuwait_news()
+        all_articles = scrape_kuwait_news()
 
-        logger.info("\n" + "="*50)
-        logger.info("STEP 2 — Scraping GCC news sources")
-        logger.info("="*50)
         gcc = scrape_gcc_news()
+        if gcc:
+            all_articles.extend(gcc)
 
-        all_articles = kuwait + gcc
         results["articles_found"] = len(all_articles)
         logger.info(f"\nTotal articles in pool: {len(all_articles)}")
 
@@ -83,7 +81,7 @@ def run_news_pipeline(cfg, wp, dry_run, stage="full", input_candidates=None):
 
         logger.info("\nChecking for duplicates against WordPress...")
         # Try to get recent posts even in dry run if possible
-        existing = wp.get_recent_post_titles(50)
+        existing = wp.get_recent_post_titles(100)
         threshold = cfg["pipeline"].get("duplicate_similarity_threshold", 0.85)
         
         for a in top:
@@ -144,7 +142,7 @@ def run_ads_pipeline(cfg, wp, dry_run, stage="full", input_candidates=None):
         logger.info("\n" + "="*50)
         logger.info("STEP 6 — Scraping classified ads")
         logger.info("="*50)
-        
+
         # If scraping for manual selection, get more ads
         max_ads = 20 if stage == "scrape" else cfg["pipeline"].get("max_ads_per_run", 5)
         raw = scrape_all_ads(max_per_source=10, max_total=max_ads)
@@ -157,7 +155,23 @@ def run_ads_pipeline(cfg, wp, dry_run, stage="full", input_candidates=None):
         logger.info("STEP 7 — Fetching ad detail pages")
         logger.info("="*50)
         enriched = fetch_ad_details(raw, max_ads=max_ads)
-        
+
+        # WordPress duplicate check for ads
+        logger.info("\nChecking ads for duplicates against WordPress...")
+        existing_titles = wp.get_recent_post_titles(100)
+        threshold = cfg["pipeline"].get("duplicate_similarity_threshold", 0.85)
+        unique_ads = []
+        for ad in enriched:
+            is_dupe = wp.is_duplicate(ad["title"], existing_titles, threshold)
+            ad["is_duplicate"] = is_dupe
+            if is_dupe and stage != "scrape":
+                results["ads_skipped"] = results.get("ads_skipped", 0) + 1
+                logger.info(f"  Skipping duplicate ad: '{ad['title'][:50]}'")
+            else:
+                unique_ads.append(ad)
+        enriched = unique_ads if stage != "scrape" else enriched
+        logger.info(f"After dedup: {len(unique_ads)} unique ads to process")
+
         if stage == "scrape":
             return results, enriched
 
@@ -305,6 +319,7 @@ def main():
     logger.info(f"  Featured images: {total['images']}")
     logger.info(f"  Ads found      : {total['ads_found']}")
     logger.info(f"  Ads posted     : {total['ads_posted']}")
+    logger.info(f"  Ads dupes skip : {total.get('ads_skipped', 0)}")
     logger.info(f"  API calls used : {total['api_calls']}")
     logger.info(f"  Time elapsed   : {elapsed.seconds}s")
     logger.info("=" * 60)
